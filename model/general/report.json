@@ -1,0 +1,125 @@
+{
+  "groups": {
+    "train": 132,
+    "validation": 44,
+    "test": 44
+  },
+  "rows": {
+    "train": 359,
+    "validation": 123,
+    "test": 118
+  },
+  "epoch": 30,
+  "test": {
+    "tp": 44,
+    "tn": 69,
+    "fp": 5,
+    "fn": 0,
+    "accuracy": 0.9576271186440678,
+    "balancedAccuracy": 0.9662162162162162,
+    "precision": 0.8979591836734694,
+    "recall": 1,
+    "sources": {
+      "Alpaca-GPT4-zh": {
+        "total": 14,
+        "predictedPositive": 2
+      },
+      "deepseek-flash": {
+        "total": 44,
+        "predictedPositive": 44
+      },
+      "HC3-human": {
+        "total": 30,
+        "predictedPositive": 3
+      },
+      "HC3-chatgpt": {
+        "total": 30,
+        "predictedPositive": 0
+      }
+    }
+  },
+  "first96": {
+    "tp": 44,
+    "tn": 64,
+    "fp": 10,
+    "fn": 0,
+    "accuracy": 0.9152542372881356,
+    "balancedAccuracy": 0.9324324324324325,
+    "precision": 0.8148148148148148,
+    "recall": 1,
+    "sources": {
+      "Alpaca-GPT4-zh": {
+        "total": 14,
+        "predictedPositive": 4
+      },
+      "deepseek-flash": {
+        "total": 44,
+        "predictedPositive": 44
+      },
+      "HC3-human": {
+        "total": 30,
+        "predictedPositive": 5
+      },
+      "HC3-chatgpt": {
+        "total": 30,
+        "predictedPositive": 1
+      }
+    }
+  },
+  "exactly96": {
+    "tp": 42,
+    "tn": 55,
+    "fp": 7,
+    "fn": 0,
+    "accuracy": 0.9326923076923077,
+    "balancedAccuracy": 0.9435483870967742,
+    "precision": 0.8571428571428571,
+    "recall": 1,
+    "sources": {
+      "Alpaca-GPT4-zh": {
+        "total": 12,
+        "predictedPositive": 3
+      },
+      "deepseek-flash": {
+        "total": 42,
+        "predictedPositive": 42
+      },
+      "HC3-chatgpt": {
+        "total": 26,
+        "predictedPositive": 1
+      },
+      "HC3-human": {
+        "total": 24,
+        "predictedPositive": 3
+      }
+    }
+  },
+  "plainText": {
+    "tp": 37,
+    "tn": 69,
+    "fp": 5,
+    "fn": 7,
+    "accuracy": 0.8983050847457628,
+    "balancedAccuracy": 0.8866707616707616,
+    "precision": 0.8809523809523809,
+    "recall": 0.8409090909090909,
+    "sources": {
+      "Alpaca-GPT4-zh": {
+        "total": 14,
+        "predictedPositive": 2
+      },
+      "deepseek-flash": {
+        "total": 44,
+        "predictedPositive": 37
+      },
+      "HC3-human": {
+        "total": 30,
+        "predictedPositive": 3
+      },
+      "HC3-chatgpt": {
+        "total": 30,
+        "predictedPositive": 0
+      }
+    }
+  }
+}

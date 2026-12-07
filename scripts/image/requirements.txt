@@ -1,0 +1,6 @@
+numpy==1.26.4
+onnxruntime==1.19.2
+Pillow==11.3.0
+scikit-learn==1.5.2
+scipy==1.17.1
+tokenizers==0.20.3
