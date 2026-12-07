@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install stable --profile minimal && rustup default stable
-      - run: mkdir -p package && cp include/anti_deepseek.h README.md package/
+      - run: mkdir -p package && cp inference/shared/include/anti_deepseek.h README.md package/
       - name: Desktop
         if: ${{ !startsWith(matrix.package, 'android') && matrix.package != 'ios' }}
         run: |
@@ -62,7 +62,7 @@ jobs:
             cargo build --lib --locked --release --target "$target"
           done
           lipo -create target/{aarch64-apple-ios-sim,x86_64-apple-ios}/release/libanti_deepseek.a -output libsim.a
-          xcodebuild -create-xcframework -library target/aarch64-apple-ios/release/libanti_deepseek.a -headers include -library libsim.a -headers include -output package/AntiDeepSeek.xcframework
+          xcodebuild -create-xcframework -library target/aarch64-apple-ios/release/libanti_deepseek.a -headers inference/shared/include -library libsim.a -headers inference/shared/include -output package/AntiDeepSeek.xcframework
       - name: Package
         env:
           PACKAGE: ${{ matrix.package }}
@@ -85,19 +85,30 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-      - name: Verify encoder and publish
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Collect and verify model weights
+        run: |
+          python -m pip install numpy==1.26.4 onnx==1.17.0
+          python training/text/export-personas.py inference/text/style.json dist/text-personas.onnx
+          cp inference/username/tree.onnx dist/username-tree.onnx
+          cp inference/username/features.json dist/username-features.json
+          cd dist
+          curl -fL --retry 4 -o image-clip-encoder.onnx https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/6b7c523703ae26e39be4b03774966f8571c7f523/onnx/vision_model_quantized.onnx
+          echo '583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299  image-clip-encoder.onnx' | sha256sum -c -
+          sha256sum anti-deepseek-* text-personas.onnx username-tree.onnx username-features.json image-clip-encoder.onnx > SHA256SUMS
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         working-directory: dist
         run: |
-          curl -fL --retry 4 -o encoder.onnx https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/6b7c523703ae26e39be4b03774966f8571c7f523/onnx/vision_model_quantized.onnx
-          echo '583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299  encoder.onnx' | sha256sum -c -
-          sha256sum anti-deepseek-* encoder.onnx > SHA256SUMS
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$TAG" --notes '桌面 CLI 和原生库、Android 共享库、iOS XCFramework。图片推理请同时下载 encoder.onnx。' || gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$TAG" --notes '桌面 CLI 和原生库、Android 共享库、iOS XCFramework。模型附件包括群聊文本模型 text-personas.onnx、用户名决策树 username-tree.onnx 及配套特征表 username-features.json、图片视觉编码器 image-clip-encoder.onnx。' || gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber ./*
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

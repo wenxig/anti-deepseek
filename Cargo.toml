@@ -4,7 +4,16 @@ version = "0.1.0"
 edition = "2021"
 
 [lib]
+path = "inference/shared/lib.rs"
 crate-type = ["rlib", "cdylib", "staticlib"]
+
+[[bin]]
+name = "anti-deepseek"
+path = "inference/shared/main.rs"
+
+[[test]]
+name = "models"
+path = "inference/shared/tests/models.rs"
 
 [dependencies]
 anyhow = "1"

@@ -1,9 +1,11 @@
 # Local training and evaluation data
-/data/
-/deepseek-images/
-/persona/**/*.tsv
-/model/image/report.json
-/model/username/report.json
+/datasets/text/corpus/
+/datasets/text/persona/**/*.tsv
+/datasets/image/deepseek-images/
+/datasets/image/split.jsonl
+/datasets/username/*.json
+/training/image/report.json
+/training/username/report.json
 
 # Build output, caches, and local environments
 /build/
@@ -17,3 +19,5 @@ __pycache__/
 *.partial
 *.tmp
 /target/
+
+*.joblib

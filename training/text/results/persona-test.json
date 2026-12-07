@@ -1,0 +1,448 @@
+{
+  "scenarios": 407,
+  "testScenes": 110,
+  "testPersonaRunsWithoutText": 1,
+  "results": {
+    "xiaojingyuOnly": {
+      "freshMatched": {
+        "tp": 206,
+        "fn": 68,
+        "tn": 35,
+        "fp": 5,
+        "accuracy": 0.767515923566879,
+        "recall": 0.7518248175182481,
+        "specificity": 0.875
+      },
+      "freshByPersona": {
+        "xiaojingyu": {
+          "tp": 34,
+          "fn": 9,
+          "tn": 35,
+          "fp": 5,
+          "accuracy": 0.8313253012048193,
+          "recall": 0.7906976744186046,
+          "specificity": 0.875
+        },
+        "deepsleep": {
+          "tp": 33,
+          "fn": 8,
+          "tn": 35,
+          "fp": 5,
+          "accuracy": 0.8395061728395061,
+          "recall": 0.8048780487804879,
+          "specificity": 0.875
+        },
+        "proplus": {
+          "tp": 38,
+          "fn": 13,
+          "tn": 35,
+          "fp": 5,
+          "accuracy": 0.8021978021978022,
+          "recall": 0.7450980392156863,
+          "specificity": 0.875
+        },
+        "roast": {
+          "tp": 47,
+          "fn": 13,
+          "tn": 35,
+          "fp": 5,
+          "accuracy": 0.82,
+          "recall": 0.7833333333333333,
+          "specificity": 0.875
+        },
+        "sunba": {
+          "tp": 54,
+          "fn": 25,
+          "tn": 35,
+          "fp": 5,
+          "accuracy": 0.7478991596638656,
+          "recall": 0.6835443037974683,
+          "specificity": 0.875
+        }
+      },
+      "humanAudit": {
+        "count": 256,
+        "falsePositives": 40
+      },
+      "overall": {
+        "tp": 443,
+        "fn": 221,
+        "tn": 87,
+        "fp": 23,
+        "accuracy": 0.6847545219638242,
+        "recall": 0.6671686746987951,
+        "specificity": 0.7909090909090909
+      },
+      "byPersona": {
+        "xiaojingyu": {
+          "tp": 80,
+          "fn": 27,
+          "tn": 71,
+          "fp": 17,
+          "accuracy": 0.7743589743589744,
+          "recall": 0.7476635514018691,
+          "specificity": 0.8068181818181818
+        },
+        "deepsleep": {
+          "tp": 68,
+          "fn": 22,
+          "tn": 65,
+          "fp": 15,
+          "accuracy": 0.7823529411764706,
+          "recall": 0.7555555555555555,
+          "specificity": 0.8125
+        },
+        "proplus": {
+          "tp": 91,
+          "fn": 39,
+          "tn": 74,
+          "fp": 20,
+          "accuracy": 0.7366071428571429,
+          "recall": 0.7,
+          "specificity": 0.7872340425531915
+        },
+        "roast": {
+          "tp": 95,
+          "fn": 52,
+          "tn": 74,
+          "fp": 20,
+          "accuracy": 0.7012448132780082,
+          "recall": 0.6462585034013606,
+          "specificity": 0.7872340425531915
+        },
+        "sunba": {
+          "tp": 109,
+          "fn": 81,
+          "tn": 74,
+          "fp": 20,
+          "accuracy": 0.6443661971830986,
+          "recall": 0.5736842105263158,
+          "specificity": 0.7872340425531915
+        }
+      },
+      "byControlSource": {
+        "Codex编写": {
+          "tp": 110,
+          "fn": 93,
+          "tn": 35,
+          "fp": 11,
+          "accuracy": 0.5823293172690763,
+          "recall": 0.541871921182266,
+          "specificity": 0.7608695652173914
+        },
+        "LCCC-base": {
+          "tp": 333,
+          "fn": 128,
+          "tn": 52,
+          "fp": 12,
+          "accuracy": 0.7333333333333333,
+          "recall": 0.7223427331887202,
+          "specificity": 0.8125
+        }
+      },
+      "unseenText": {
+        "tp": 332,
+        "fn": 208,
+        "tn": 86,
+        "fp": 23,
+        "accuracy": 0.6440677966101694,
+        "recall": 0.6148148148148148,
+        "specificity": 0.7889908256880734
+      }
+    },
+    "twoPersonas": {
+      "freshMatched": {
+        "tp": 230,
+        "fn": 44,
+        "tn": 33,
+        "fp": 7,
+        "accuracy": 0.8375796178343949,
+        "recall": 0.8394160583941606,
+        "specificity": 0.825
+      },
+      "freshByPersona": {
+        "xiaojingyu": {
+          "tp": 37,
+          "fn": 6,
+          "tn": 33,
+          "fp": 7,
+          "accuracy": 0.8433734939759037,
+          "recall": 0.8604651162790697,
+          "specificity": 0.825
+        },
+        "deepsleep": {
+          "tp": 35,
+          "fn": 6,
+          "tn": 33,
+          "fp": 7,
+          "accuracy": 0.8395061728395061,
+          "recall": 0.8536585365853658,
+          "specificity": 0.825
+        },
+        "proplus": {
+          "tp": 41,
+          "fn": 10,
+          "tn": 33,
+          "fp": 7,
+          "accuracy": 0.8131868131868132,
+          "recall": 0.803921568627451,
+          "specificity": 0.825
+        },
+        "roast": {
+          "tp": 54,
+          "fn": 6,
+          "tn": 33,
+          "fp": 7,
+          "accuracy": 0.87,
+          "recall": 0.9,
+          "specificity": 0.825
+        },
+        "sunba": {
+          "tp": 63,
+          "fn": 16,
+          "tn": 33,
+          "fp": 7,
+          "accuracy": 0.8067226890756303,
+          "recall": 0.7974683544303798,
+          "specificity": 0.825
+        }
+      },
+      "humanAudit": {
+        "count": 256,
+        "falsePositives": 94
+      },
+      "overall": {
+        "tp": 524,
+        "fn": 140,
+        "tn": 72,
+        "fp": 38,
+        "accuracy": 0.7700258397932817,
+        "recall": 0.7891566265060241,
+        "specificity": 0.6545454545454545
+      },
+      "byPersona": {
+        "xiaojingyu": {
+          "tp": 86,
+          "fn": 21,
+          "tn": 59,
+          "fp": 29,
+          "accuracy": 0.7435897435897436,
+          "recall": 0.8037383177570093,
+          "specificity": 0.6704545454545454
+        },
+        "deepsleep": {
+          "tp": 75,
+          "fn": 15,
+          "tn": 52,
+          "fp": 28,
+          "accuracy": 0.7470588235294118,
+          "recall": 0.8333333333333334,
+          "specificity": 0.65
+        },
+        "proplus": {
+          "tp": 108,
+          "fn": 22,
+          "tn": 61,
+          "fp": 33,
+          "accuracy": 0.7544642857142857,
+          "recall": 0.8307692307692308,
+          "specificity": 0.648936170212766
+        },
+        "roast": {
+          "tp": 120,
+          "fn": 27,
+          "tn": 61,
+          "fp": 33,
+          "accuracy": 0.7510373443983402,
+          "recall": 0.8163265306122449,
+          "specificity": 0.648936170212766
+        },
+        "sunba": {
+          "tp": 135,
+          "fn": 55,
+          "tn": 61,
+          "fp": 33,
+          "accuracy": 0.6901408450704225,
+          "recall": 0.7105263157894737,
+          "specificity": 0.648936170212766
+        }
+      },
+      "byControlSource": {
+        "Codex编写": {
+          "tp": 146,
+          "fn": 57,
+          "tn": 31,
+          "fp": 15,
+          "accuracy": 0.7108433734939759,
+          "recall": 0.7192118226600985,
+          "specificity": 0.6739130434782609
+        },
+        "LCCC-base": {
+          "tp": 378,
+          "fn": 83,
+          "tn": 41,
+          "fp": 23,
+          "accuracy": 0.7980952380952381,
+          "recall": 0.8199566160520607,
+          "specificity": 0.640625
+        }
+      },
+      "unseenText": {
+        "tp": 409,
+        "fn": 131,
+        "tn": 72,
+        "fp": 37,
+        "accuracy": 0.7411402157164869,
+        "recall": 0.7574074074074074,
+        "specificity": 0.6605504587155964
+      }
+    },
+    "joint": {
+      "freshMatched": {
+        "tp": 252,
+        "fn": 22,
+        "tn": 31,
+        "fp": 9,
+        "accuracy": 0.9012738853503185,
+        "recall": 0.9197080291970803,
+        "specificity": 0.775
+      },
+      "freshByPersona": {
+        "xiaojingyu": {
+          "tp": 39,
+          "fn": 4,
+          "tn": 31,
+          "fp": 9,
+          "accuracy": 0.8433734939759037,
+          "recall": 0.9069767441860465,
+          "specificity": 0.775
+        },
+        "deepsleep": {
+          "tp": 38,
+          "fn": 3,
+          "tn": 31,
+          "fp": 9,
+          "accuracy": 0.8518518518518519,
+          "recall": 0.926829268292683,
+          "specificity": 0.775
+        },
+        "proplus": {
+          "tp": 44,
+          "fn": 7,
+          "tn": 31,
+          "fp": 9,
+          "accuracy": 0.8241758241758241,
+          "recall": 0.8627450980392157,
+          "specificity": 0.775
+        },
+        "roast": {
+          "tp": 56,
+          "fn": 4,
+          "tn": 31,
+          "fp": 9,
+          "accuracy": 0.87,
+          "recall": 0.9333333333333333,
+          "specificity": 0.775
+        },
+        "sunba": {
+          "tp": 75,
+          "fn": 4,
+          "tn": 31,
+          "fp": 9,
+          "accuracy": 0.8907563025210085,
+          "recall": 0.9493670886075949,
+          "specificity": 0.775
+        }
+      },
+      "humanAudit": {
+        "count": 256,
+        "falsePositives": 71
+      },
+      "overall": {
+        "tp": 585,
+        "fn": 79,
+        "tn": 65,
+        "fp": 45,
+        "accuracy": 0.8397932816537468,
+        "recall": 0.8810240963855421,
+        "specificity": 0.5909090909090909
+      },
+      "byPersona": {
+        "xiaojingyu": {
+          "tp": 94,
+          "fn": 13,
+          "tn": 57,
+          "fp": 31,
+          "accuracy": 0.7743589743589744,
+          "recall": 0.8785046728971962,
+          "specificity": 0.6477272727272727
+        },
+        "deepsleep": {
+          "tp": 86,
+          "fn": 4,
+          "tn": 53,
+          "fp": 27,
+          "accuracy": 0.8176470588235294,
+          "recall": 0.9555555555555556,
+          "specificity": 0.6625
+        },
+        "proplus": {
+          "tp": 112,
+          "fn": 18,
+          "tn": 59,
+          "fp": 35,
+          "accuracy": 0.7633928571428571,
+          "recall": 0.8615384615384616,
+          "specificity": 0.6276595744680851
+        },
+        "roast": {
+          "tp": 134,
+          "fn": 13,
+          "tn": 59,
+          "fp": 35,
+          "accuracy": 0.8008298755186722,
+          "recall": 0.9115646258503401,
+          "specificity": 0.6276595744680851
+        },
+        "sunba": {
+          "tp": 159,
+          "fn": 31,
+          "tn": 59,
+          "fp": 35,
+          "accuracy": 0.7676056338028169,
+          "recall": 0.8368421052631579,
+          "specificity": 0.6276595744680851
+        }
+      },
+      "byControlSource": {
+        "Codex编写": {
+          "tp": 170,
+          "fn": 33,
+          "tn": 18,
+          "fp": 28,
+          "accuracy": 0.7550200803212851,
+          "recall": 0.8374384236453202,
+          "specificity": 0.391304347826087
+        },
+        "LCCC-base": {
+          "tp": 415,
+          "fn": 46,
+          "tn": 47,
+          "fp": 17,
+          "accuracy": 0.88,
+          "recall": 0.9002169197396963,
+          "specificity": 0.734375
+        }
+      },
+      "unseenText": {
+        "tp": 464,
+        "fn": 76,
+        "tn": 65,
+        "fp": 44,
+        "accuracy": 0.8151001540832049,
+        "recall": 0.8592592592592593,
+        "specificity": 0.5963302752293578
+      }
+    }
+  }
+}
