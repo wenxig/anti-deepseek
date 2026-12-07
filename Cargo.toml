@@ -1,0 +1,25 @@
+[package]
+name = "anti-deepseek"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+caseless = "0.2"
+clap = { version = "4", features = ["derive"] }
+image = { version = "0.25", default-features = false, features = ["jpeg","png","webp","gif","bmp","tiff"] }
+indexmap = "2"
+ndarray = "0.16"
+ndarray-npy = "0.9"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tract-onnx = "0.22"
+unicode-normalization = "0.1"
+
+[profile.dev]
+debug = 0

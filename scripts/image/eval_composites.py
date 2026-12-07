@@ -4,7 +4,7 @@ import json
 import numpy as np
 from PIL import Image
 
-from detector import ASSETS, MODEL, pixels, probability, session, strongest_view
+from training_features import ASSETS, MODEL, pixels, probability, session, strongest_view
 
 
 def main():

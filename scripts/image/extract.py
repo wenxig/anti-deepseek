@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 from scipy.fft import dctn
 
-from detector import ASSETS, ROOT, embedding, pixels, session
+from training_features import ASSETS, ROOT, embedding, pixels, session
 
 
 def phash(img):

@@ -9,7 +9,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, confusion_matrix, roc_auc_score
 from tokenizers import Tokenizer
 
-from detector import ASSETS, MODEL, features, pixels, probability, session, strongest_view
+from training_features import ASSETS, MODEL, features, pixels, probability, session, strongest_view
 from extract import arguments, extract
 
 PROMPTS = [

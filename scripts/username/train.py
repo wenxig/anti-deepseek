@@ -1,5 +1,6 @@
 """Train and evaluate a character n-gram CART classifier on Bilibili usernames."""
 import json
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -10,7 +11,17 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_sp
 from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeClassifier
 
-from predict import MODEL, normalize
+from export import export_tree
+
+MODEL = Path(__file__).resolve().parents[2] / "model/username"
+
+
+def normalize(name):
+    name = unicodedata.normalize("NFKC", name).strip().casefold()
+    if not name:
+        raise ValueError("用户名不能为空")
+    return name
+
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 FILES = {
@@ -70,6 +81,7 @@ def main():
               "holdout": classification_report(expected, predictions, output_dict=True),
               "errors": errors}
     MODEL.mkdir(parents=True, exist_ok=True)
+    export_tree(best, MODEL)
     joblib.dump(best, MODEL / "classifier.joblib", compress=3)
     (MODEL / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 

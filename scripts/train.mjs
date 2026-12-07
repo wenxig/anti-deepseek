@@ -3,7 +3,7 @@ import { readPersonaData } from './persona-data.mjs';
 import { bilibiliComments } from './bilibili.mjs';
 import path from 'node:path';
 import { loadEmbeddings } from './embeddings.mjs';
-import { features, margin, unpack, predict, lengthDirection, dimension, weightCount } from '../src/detector.mjs';
+import { features, margin, unpack, predict, lengthDirection, dimension, weightCount } from './training-features.mjs';
 
 const [, , out = 'model', ...inputs] = process.argv;
 const readRows = file => fs.readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line));

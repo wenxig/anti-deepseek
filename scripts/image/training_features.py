@@ -1,6 +1,4 @@
-"""Image-only inference for the DeepSeek mascot."""
-import argparse
-import json
+"""Feature extraction and calibration used by the image trainer and evaluation."""
 from pathlib import Path
 
 import numpy as np
@@ -59,15 +57,3 @@ def probability(score, model):
     return 1 / (1 + np.exp(-np.clip(logit, -60, 60)))
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("image", type=Path)
-    args = parser.parse_args()
-    encoder = session(ASSETS / "encoder.onnx")
-    with np.load(MODEL / "classifier.npz") as model:
-        present = float(probability(strongest_view(encoder, pixels(args.image), model), model))
-    print(json.dumps({"containsCharacter": present >= 0.5, "present": present, "absent": 1 - present}))
-
-
-if __name__ == "__main__":
-    main()

@@ -1,26 +1,55 @@
-# DeepSeek 五人设群聊风格识别器
+# Anti-DeepSeek 原生推理库
 
-把 `detector.html` 复制到手机，用支持 JavaScript 的浏览器打开，粘贴一段中文并点击「判断风格」。页面内嵌了特征提取器和模型权重，可离线使用。命令行和网页使用同一个推理实现。
+离线识别中文群聊文本风格、用户名风格和图片中的小鲸鱼。Rust 使用 tract 执行 ONNX 文本评分图、用户名决策树和量化 CLIP 视觉编码器。输入规范化、图片解码及分类器校准在本地完成。
 
-## 本地使用和训练
+## 下载与使用
 
-需要 Node.js 20 或更新版本，无 npm 依赖。在仓库根目录运行文本预测：
+[下载对应平台的 Release](https://github.com/wenxig/anti-deepseek/releases/latest)。Windows x64、macOS 和 Linux（x64、arm64）包包含 CLI 和共享库。Android 提供 API 24+ 的 arm64-v8a、x86_64 共享库。iOS 提供真机 arm64 和模拟器 arm64、x86_64 的静态 XCFramework。
+
+桌面解压后在当前目录运行下列命令。Windows 使用 `anti-deepseek.exe`。图片推理需要同一 Release 的 `encoder.onnx`，文本及用户名权重已随程序内嵌。
 
 ```sh
-node scripts/predict.mjs '粘贴待判断的文本'
+./anti-deepseek text '首先，我建议你试试！'
+echo '你好' | ./anti-deepseek text
+./anti-deepseek username '旅途中的大肥鱼'
+./anti-deepseek image --encoder ./encoder.onnx ./example.webp
 ```
 
-仓库包含离线网页和推理权重。`data/` 中的语料、`deepseek-images/` 中的图片及 `persona/` 下的 TSV 场景样本由本机保存。重训和评测前，请先将所需语料放到这些路径。准备好文本语料后运行：
+所有命令输出 JSON。`text --model path/to/style.json` 支持加载训练器导出的 v1、v2 权重。文本的 `score >= threshold` 表示符合目标风格。用户名返回 `avatar_match` 或 `control`。图片返回 `containsCharacter`、`present` 和 `absent`。
+
+## 原生接入
+
+Android 将对应 ABI 的 .so 放入应用的 jniLibs，使用 JNI 或支持 C ABI 的 FFI 调用。iOS 在 Xcode 链接 XCFramework，通过 bridging header 引入 `anti_deepseek.h`。图片编码器需要在设备上有可读取的文件路径。所有平台共用包内 C 头文件，字符串采用 UTF-8。
+
+```c
+#include "anti_deepseek.h"
+#include <stdio.h>
+
+void predict_name(void) {
+    char *json = ad_username("旅途中的大肥鱼");
+    puts(json);
+    ad_string_free(json);
+}
+```
+
+图片调用先用 `ad_image_open` 加载编码器，重复调用 `ad_image_predict` 后用 `ad_image_close` 释放模型。每次调用返回的 JSON 字符串都要用 `ad_string_free` 释放，包括错误结果。
+
+## 构建、发布与训练
 
 ```sh
-sh scripts/fetch-embeddings.sh  # 首次训练时下载并缓存中文字符嵌入
+cargo test --release --locked
+cargo build --release --locked
+```
+
+推送 `v*` 标签会触发 GitHub Actions。各目标全部构建成功后，CI 发布平台压缩包、视觉编码器和 SHA-256 清单。手动运行工作流可只构建和下载 artifacts。
+
+文本训练使用 Node.js 20+ 和本地语料。训练、评测和采集依赖保存在 scripts 下。重训时运行以下命令，然后重新构建 Rust 库以嵌入新权重。用户名训练会同步导出用于部署的 ONNX 图和特征表。
+
+```sh
+sh scripts/fetch-embeddings.sh
 node scripts/train.mjs
 node scripts/eval-persona.mjs
-node scripts/build-page.mjs
-node scripts/bench.mjs
 ```
-
-命令行也支持从标准输入读取文本。`likeDeepSeek` 是二元判断，`score` 是线性模型的原始分数，高于或等于 `threshold` 时输出真。分数没有校准为作者身份概率。
 
 ## 模型和推理
 
@@ -62,11 +91,11 @@ node scripts/bench.mjs
 {"question":"同一个问题","text":"实际回答的正文","source":"来源名","label":1}
 ```
 
-1 表示目标风格，0 表示对照。训练默认读取五份人设的开发场景，也可以自行指定输出目录及一份或多份 JSONL。网页打包命令读取 `model/style.json`。
+1 表示目标风格，0 表示对照。训练默认读取五份人设的开发场景，也可以自行指定输出目录及一份或多份 JSONL。默认 Rust 模型在编译时读取 `model/style.json`。
 
 ```sh
 node scripts/train.mjs model my-samples.jsonl
-node scripts/build-page.mjs
+cargo build --release --locked
 ```
 
 ## 重建旧的通用问答语料
@@ -85,13 +114,12 @@ python3 scripts/collect.py build/alpaca_zh.json data/instructions.jsonl --corpus
 
 图片模型用于判断画面里是否出现 `deepseek-images/deepseek-turnaround.webp` 中的小鲸鱼。命令行只接收图片路径，输出 JSON。布尔值 `containsCharacter` 在 `present >= 0.5` 时为真。`present` 和 `absent` 分别表示包含和不包含角色的置信度，两者之和为 1。
 
-在项目根目录用 Python 3.11 准备环境。首次运行下载固定版本的 CLIP 编码器并校验 SHA-256，之后可离线推理。
+图片训练环境使用 Python 3.11。
 
 ```sh
 uv venv --python 3.11 build/image-env
 uv pip install --python build/image-env/bin/python -r scripts/image/requirements.txt
 sh scripts/image/fetch.sh
-build/image-env/bin/python scripts/image/detector.py '/path/to/image.webp'
 ```
 
 重训默认使用全部正例，以固定种子随机抽取 160 张对照图。可用 `--negative-limit` 调整抽样数。正例目录中须包含上面的角色设定图。`with-others/` 下的合照均按包含目标角色标记。按组划分训练、验证和测试集时单独抽取这类图片，同一 Pixiv 作品编号的图片放入同一分区。报告中的 `withOthersTest` 记录留出的合照总数和检出数。
@@ -110,12 +138,11 @@ build/image-env/bin/python scripts/image/train.py \
 
 模型使用 scikit-learn 的 CART 决策树，输入是用户名中出现的 1 至 3 字符片段。`avatar_match` 表示名字更像头像匹配名单中的用户名，`control` 涵盖评论用户名和新增的鱼类用户名对照组。
 
-在项目根目录安装依赖并预测或重训：
+在项目根目录安装训练依赖并重训：
 
 ```sh
 uv venv --python 3.11 build/username-env
 uv pip install --python build/username-env/bin/python -r scripts/username/requirements.txt
-build/username-env/bin/python scripts/username/predict.py '旅途中的大肥鱼'
 build/username-env/bin/python scripts/username/train.py
 ```
 

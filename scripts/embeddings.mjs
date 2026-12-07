@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { embeddingChars } from '../src/detector.mjs';
+import { embeddingChars } from './training-features.mjs';
 
 export function loadEmbeddings() {
   const buffer = fs.readFileSync('build/bert/emb.f32');

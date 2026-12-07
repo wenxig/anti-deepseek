@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { predict, unpack } from '../src/detector.mjs';
+import { predict, unpack } from './training-features.mjs';
 
 import { readPersonaData } from './persona-data.mjs';
 
