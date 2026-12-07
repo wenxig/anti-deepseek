@@ -7,3 +7,8 @@
 [下载对应平台的 Release](https://github.com/wenxig/anti-deepseek/releases/latest)。
 Windows x64、macOS 和 Linux（x64、arm64）包包含 CLI 和共享库。Android 提供 API 24+ 的 arm64-v8a、x86_64 共享库。iOS 提供真机 arm64 和模拟器 arm64、x86_64 的静态 XCFramework。
 还有模型权重。
+
+## 文档
+
+- 命令行用法、输出字段、模型文件、集成和训练入口。[项目文档](docs/project.md)
+- 各平台的原生库安装和 Dart FFI 示例。[Flutter 集成指南](docs/flutter-integration.md)

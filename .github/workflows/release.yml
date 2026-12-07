@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency: 
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build ${{ matrix.package }}
@@ -17,11 +21,11 @@ jobs:
           - {package: linux-x86_64, os: ubuntu-22.04}
           - {package: linux-arm64, os: ubuntu-24.04-arm}
           - {package: windows-x86_64, os: windows-2022}
-          - {package: macos-arm64, os: macos-15}
+          - {package: macos-arm64, os: macos-latest}
           - {package: macos-x86_64, os: macos-15-intel}
           - {package: android-arm64-v8a, os: ubuntu-24.04, target: aarch64-linux-android, clang: aarch64-linux-android}
           - {package: android-x86_64, os: ubuntu-24.04, target: x86_64-linux-android, clang: x86_64-linux-android}
-          - {package: ios, os: macos-15}
+          - {package: ios, os: macos-latest}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
