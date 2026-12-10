@@ -12,6 +12,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  wasm:
+    name: Build wasm-web
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: cargo install wasm-pack --locked
+      - run: wasm-pack build --locked --release --target web --out-dir pkg --out-name anti_deepseek
+      - run: tar czf anti-deepseek-wasm-web.tar.gz -C pkg .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm-web
+          path: anti-deepseek-wasm-web.tar.gz
+          if-no-files-found: error
+
   build:
     name: Build ${{ matrix.package }}
     strategy:

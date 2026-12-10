@@ -6,6 +6,7 @@
 
 [下载对应平台的 Release](https://github.com/wenxig/anti-deepseek/releases/latest)。
 Windows x64、macOS 和 Linux（x64、arm64）包包含 CLI 和共享库。Android 提供 API 24+ 的 arm64-v8a、x86_64 共享库。iOS 提供真机 arm64 和模拟器 arm64、x86_64 的静态 XCFramework。
+Release 同时提供浏览器 WASM 包 `anti-deepseek-wasm-web.tar.gz`，通过 `init()` 初始化后调用 `predict_text(text)` 和 `predict_username(name)`。两个函数返回 JSON 字符串，推理在浏览器本地执行。
 还有模型权重。
 
 ## 文档
