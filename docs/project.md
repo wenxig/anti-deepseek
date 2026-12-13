@@ -29,7 +29,7 @@ printf '%s\n' '首先，我建议你试试！' | ./anti-deepseek text
 
 ## 输出字段
 
-每次成功调用会在标准输出写出一行 JSON。上面的文本示例返回 `likeDeepSeek` 为 `true`，昵称示例返回 `label` 为 `avatar_match`。
+每次成功调用会在标准输出写出一行 JSON。上面的文本示例返回 `likeDeepSeek` 为 `false`，昵称示例返回 `label` 为 `avatar_match`。
 
 | 命令 | 输出 | 判定方式 |
 | --- | --- | --- |
@@ -67,6 +67,7 @@ printf '%s\n' '首先，我建议你试试！' | ./anti-deepseek text
 在仓库根目录使用 Rust stable 构建。桌面 CLI 位于 `target/release/anti-deepseek`，Windows 下带 `.exe` 后缀。测试覆盖文本参考分数、昵称分类和空输入。
 
 ```sh
+git lfs pull --include="inference/**"
 cargo build --release --locked
 cargo test --release --locked --test models
 ```
