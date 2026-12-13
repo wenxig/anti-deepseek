@@ -21,3 +21,7 @@ __pycache__/
 /target/
 
 *.joblib
+# Local generated training comments
+/.temp/deepseek/
+/.temp/human/
+/.temp/text-splits/

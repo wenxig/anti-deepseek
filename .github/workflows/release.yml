@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - run: git lfs pull --include="inference/**"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -49,6 +50,7 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      - run: git lfs pull --include="inference/**"
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - run: mkdir -p package && cp inference/shared/include/anti_deepseek.h README.md package/
       - name: Desktop
@@ -107,6 +109,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - run: git lfs pull --include="inference/**"
       - uses: actions/download-artifact@v4
         with:
           path: dist

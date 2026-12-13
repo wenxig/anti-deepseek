@@ -29,7 +29,7 @@ printf '%s\n' '首先，我建议你试试！' | ./anti-deepseek text
 
 ## 输出字段
 
-每次成功调用会在标准输出写出一行 JSON。上面的文本示例返回 `likeDeepSeek` 为 `true`，昵称示例返回 `label` 为 `avatar_match`。
+每次成功调用会在标准输出写出一行 JSON。判定值取决于模型及其阈值。
 
 | 命令 | 输出 | 判定方式 |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ printf '%s\n' '首先，我建议你试试！' | ./anti-deepseek text
 
 | 模型 | 推理方式 | 运行所需文件 |
 | --- | --- | --- |
-| 文本 | Rust 提取字符 n-gram、风格标记等特征，由线性模型打分。 | 已内嵌 `style.json` 和 `score.onnx`。CLI 支持用 `text --model 路径` 加载另一个兼容的 `style.json`。 |
+| 文本 | 默认用字符 n-gram 和单字向量的线性模型。可选字符卷积模型或两阶段复核。 | 已内嵌 `style.json` 和 `score.onnx`。[可选模型和复核用法](text-sequence.md)需要从源码构建，并另备 `sequence.onnx`。 |
 | 昵称 | Unicode 归一化后提取字符 n-gram，由 CART 决策树分类。 | 已内嵌 `tree.onnx` 和 `features.json`。 |
 | 图片 | CLIP 视觉编码器处理全图和四个局部裁剪，分类器取最高分并校准。 | 已内嵌 `classifier.npz`，另外需要与之配套的 CLIP 视觉编码器。 |
 
@@ -64,17 +64,19 @@ printf '%s\n' '首先，我建议你试试！' | ./anti-deepseek text
 
 ## 构建与测试
 
-在仓库根目录使用 Rust stable 构建。桌面 CLI 位于 `target/release/anti-deepseek`，Windows 下带 `.exe` 后缀。测试覆盖文本参考分数、昵称分类和空输入。
+源码构建前请安装 Git LFS，拉取推理权重，再在仓库根目录使用 Rust stable 构建。桌面 CLI 位于 `target/release/anti-deepseek`，Windows 下带 `.exe` 后缀。测试覆盖文本参考分数、昵称分类和空输入。
 
 ```sh
+git lfs install --local
+git lfs pull --include="inference/**"
 cargo build --release --locked
 cargo test --release --locked --test models
 ```
 
 ## 训练与评估
 
-文本语料、昵称名单和训练图片由 Git 忽略。训练前需准备相应数据，已有的内嵌模型可直接用于构建和推理。
+本次文本训练使用的[评论分区](../datasets/text/comments)和模型权重通过 Git LFS 保存。训练前运行 `git lfs pull` 获取全部文件。原始采集记录、昵称名单和训练图片仍保留在本地。
 
-- 文本训练使用群聊角色回复和对照语料，按场景分组切分，并通过 `training/text/fetch-embeddings.sh` 准备训练用的中文 BERT 词嵌入。训练脚本生成 `style.json` 和评估报告。[训练入口](../training/text/train.mjs) · [已提交的评估报告](../training/text/results/report.json)
+- 当前文本模型使用 B 站评论和 DeepSeek 视频角色回复，按视频留出验证集和测试集。[数据准备与复现](video-collection.md#重新训练文本模型)。旧群聊语料仍可用于单独训练。通过 `training/text/fetch-embeddings.sh` 准备训练用的中文 BERT 词嵌入。训练脚本生成 `style.json` 和评估报告。[训练入口](../training/text/train.mjs) · [已提交的评估报告](../training/text/results/report.json)
 - 昵称训练读取三个 JSON 名单，按来源分层留出 20% 的样本用于测试，导出决策树和配套特征表。[数据格式](../datasets/username/README.md) · [训练入口](../training/username/train.py)
 - 图片训练使用固定的 CLIP 编码器和本地正负样本，先把相似图片分到同一组，再切分训练、验证和测试集。训练脚本导出 `classifier.npz`，并记录测试结果和误判样本。[模型下载脚本](../training/image/fetch.sh) · [训练入口](../training/image/train.py)

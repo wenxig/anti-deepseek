@@ -11,5 +11,6 @@ Release 同时提供浏览器 WASM 包 `anti-deepseek-wasm-web.tar.gz`，通过 
 
 ## 文档
 
+- [批量采集视频角色评论](docs/video-collection.md)
 - 命令行用法、输出字段、模型文件、集成和训练入口。[项目文档](docs/project.md)
 - 各平台的原生库安装和 Dart FFI 示例。[Flutter 集成指南](docs/flutter-integration.md)

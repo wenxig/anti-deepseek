@@ -35,9 +35,9 @@ export function loadEmbeddings() {
       if (count) for (let i = 0; i < width; i++) result[i] /= count;
       return result;
     },
-    fold(weights) {
-      const scores = Float32Array.from(rows.values(), vector =>
-        vector.reduce((s, v, i) => s + weights[i] * v, 0));
+    fold(weights, base) {
+      const scores = Float32Array.from(rows, ([char, vector]) =>
+        vector.reduce((s, v, i) => s + weights[i] * v, base?.get(char) ?? 0));
       return { chars: [...rows.keys()].join(''), scores: Buffer.from(scores.buffer).toString('base64') };
     }
   };

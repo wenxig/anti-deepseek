@@ -80,18 +80,20 @@ export function lengthDirection(raw) {
   return Math.sign(count - 15);
 }
 
+export function embeddingScore(raw, lookup) {
+  let total = 0, count = 0;
+  for (const c of embeddingChars(raw)) {
+    const v = lookup.get(c);
+    if (v !== undefined) { total += v; count++; }
+  }
+  return total / Math.max(1, count);
+}
+
 export function predict(text, model) {
   if (typeof text !== 'string' || !text.trim()) throw new Error('请输入一段文本');
   const raw = text.trim();
   let score = margin(features(raw, model.bins), model);
-  if (model.folded) {
-    let total = 0, count = 0;
-    for (const c of embeddingChars(raw)) {
-      const v = model.lookup.get(c);
-      if (v !== undefined) { total += v; count++; }
-    }
-    score += total / Math.max(1, count);
-  }
+  if (model.folded) score += embeddingScore(raw, model.lookup);
   if (model.lengthPrior) score += model.lengthPrior * lengthDirection(raw);
   return { likeDeepSeek: score >= model.threshold, score, threshold: model.threshold };
 }

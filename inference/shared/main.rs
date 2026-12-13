@@ -17,8 +17,12 @@ struct Cli {
 enum Command {
     /// 判断文本风格。省略正文时读取 stdin
     Text {
+        /// 单独运行指定的线性 JSON 或字符卷积 ONNX 模型
         #[arg(long)]
         model: Option<PathBuf>,
+        /// 用校准过的字符卷积 ONNX 模型复核内置模型命中的评论
+        #[arg(long, conflicts_with = "model")]
+        review: Option<PathBuf>,
         text: Vec<String>,
     },
     /// 判断用户名风格
@@ -32,16 +36,23 @@ enum Command {
 }
 fn main() -> Result<()> {
     let result = match Cli::parse().command {
-        Command::Text { model, text: words } => {
+        Command::Text {
+            model,
+            review,
+            text: words,
+        } => {
             let mut input = words.join(" ");
             if words.is_empty() {
                 io::stdin().read_to_string(&mut input)?;
             }
-            let prediction = match model {
-                Some(path) => {
-                    text::TextDetector::load(&fs::read_to_string(path)?)?.predict(&input)?
+            let prediction = match (model, review) {
+                (Some(path), _) => {
+                    text::TextDetector::from_bytes(&fs::read(path)?)?.predict(&input)?
                 }
-                None => text::DEFAULT.predict(&input)?,
+                (_, Some(path)) => {
+                    text::TextDetector::with_review(&fs::read(path)?)?.predict(&input)?
+                }
+                _ => text::DEFAULT.predict(&input)?,
             };
             serde_json::to_string(&prediction)?
         }

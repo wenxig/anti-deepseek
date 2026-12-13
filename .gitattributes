@@ -1,0 +1,9 @@
+datasets/**/*.jsonl filter=lfs diff=lfs merge=lfs -text
+datasets/**/*.tsv filter=lfs diff=lfs merge=lfs -text
+datasets/text/comments/videos.json filter=lfs diff=lfs merge=lfs -text
+*.onnx filter=lfs diff=lfs merge=lfs -text
+*.npz filter=lfs diff=lfs merge=lfs -text
+*.pt filter=lfs diff=lfs merge=lfs -text
+inference/username/features.json filter=lfs diff=lfs merge=lfs -text
+inference/text/style.json filter=lfs diff=lfs merge=lfs -text
+training/text/results/**/style.json filter=lfs diff=lfs merge=lfs -text

@@ -7,6 +7,8 @@ use std::{collections::HashMap, sync::LazyLock};
 use tract_onnx::prelude::*;
 use unicode_normalization::UnicodeNormalization;
 
+mod sequence;
+
 const MARKERS: [&str; 24] = [
     "首先",
     "其次",
@@ -56,11 +58,21 @@ struct Model {
 }
 
 pub struct TextDetector {
+    backend: Backend,
+    threshold: f64,
+}
+
+enum Backend {
+    Linear(Linear),
+    Sequence(Box<sequence::Sequence>),
+    Review(Box<sequence::Sequence>),
+}
+
+struct Linear {
     weights: Vec<u8>,
     bins: usize,
     scale: f64,
     bias: f64,
-    threshold: f64,
     lookup: HashMap<char, f32>,
     length_prior: f64,
 }
@@ -78,6 +90,27 @@ pub struct TextPrediction {
 }
 
 impl TextDetector {
+    /// Accept legacy JSON weights or a self-contained character CNN graph.
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
+        if bytes.iter().find(|c| !c.is_ascii_whitespace()) == Some(&b'{') {
+            return Self::load(std::str::from_utf8(bytes)?);
+        }
+        let (model, threshold) = sequence::Sequence::load(bytes, None)?;
+        Ok(Self {
+            backend: Backend::Sequence(Box::new(model)),
+            threshold,
+        })
+    }
+
+    /// Run the calibrated second stage only for hits from the embedded linear model.
+    pub fn with_review(bytes: &[u8]) -> Result<Self> {
+        let (model, threshold) = sequence::Sequence::load(bytes, Some(DEFAULT.threshold))?;
+        Ok(Self {
+            backend: Backend::Review(Box::new(model)),
+            threshold,
+        })
+    }
+
     pub fn load(json: &str) -> Result<Self> {
         let model: Model = serde_json::from_str(json)?;
         ensure!(matches!(model.version, 1 | 2), "unsupported text model");
@@ -99,19 +132,43 @@ impl TextDetector {
             }
         }
         Ok(Self {
-            weights,
-            bins,
-            scale: model.scale,
-            bias: model.bias,
+            backend: Backend::Linear(Linear {
+                weights,
+                bins,
+                scale: model.scale,
+                bias: model.bias,
+                lookup,
+                length_prior: model.length_prior,
+            }),
             threshold: model.threshold,
-            lookup,
-            length_prior: model.length_prior,
         })
     }
 
     pub fn predict(&self, text: &str) -> Result<TextPrediction> {
         let raw = text.trim_matches(js_space);
         ensure!(!raw.is_empty(), "请输入一段文本");
+        let score = match &self.backend {
+            Backend::Linear(model) => model.score(raw)?,
+            Backend::Sequence(model) => model.score(raw)?,
+            Backend::Review(model) => {
+                let first = DEFAULT.predict(raw)?;
+                if first.like_deep_seek {
+                    first.score + model.score(raw)?
+                } else {
+                    first.score
+                }
+            }
+        };
+        Ok(TextPrediction {
+            like_deep_seek: score >= self.threshold,
+            score,
+            threshold: self.threshold,
+        })
+    }
+}
+
+impl Linear {
+    fn score(&self, raw: &str) -> Result<f64> {
         let units: Vec<_> = raw.encode_utf16().collect();
         let windows = if units.len() <= 480 {
             vec![units.as_slice()]
@@ -200,14 +257,8 @@ impl TextDetector {
             tensor0(total / f64::from(hits.max(1))).into(),
             tensor0(self.length_prior * f64::from((length - 15).signum())).into()
         );
-        let score = *GRAPH.run(inputs)?[0].to_scalar::<f64>()?;
-        Ok(TextPrediction {
-            like_deep_seek: score >= self.threshold,
-            score,
-            threshold: self.threshold,
-        })
+        Ok(*GRAPH.run(inputs)?[0].to_scalar::<f64>()?)
     }
 }
-pub static DEFAULT: LazyLock<TextDetector> = LazyLock::new(|| {
-    TextDetector::load(include_str!("style.json")).expect("embedded text model")
-});
+pub static DEFAULT: LazyLock<TextDetector> =
+    LazyLock::new(|| TextDetector::load(include_str!("style.json")).expect("embedded text model"));

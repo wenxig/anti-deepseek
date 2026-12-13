@@ -1,22 +1,38 @@
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { readPersonaData } from './persona-data.mjs';
 import { bilibiliComments } from './bilibili.mjs';
 import path from 'node:path';
 import { loadEmbeddings } from './embeddings.mjs';
-import { features, margin, unpack, predict, lengthDirection, dimension, weightCount } from './training-features.mjs';
+import { features, margin, unpack, predict, embeddingScore, lengthDirection, dimension, weightCount } from './training-features.mjs';
 
 const [, , output, ...inputs] = process.argv;
 const out = output ?? 'inference/text';
 const reportDir = output ?? 'training/text/results';
 const readRows = file => fs.readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line));
-const records = inputs.length ? inputs.flatMap(readRows) : readPersonaData()
+const splitDir = inputs[0] === '--splits' ? inputs[1] : null;
+if (inputs[0] === '--splits' && !(inputs.length === 2 || (inputs.length === 4 && inputs[2] === '--resume'))) {
+  throw new Error('用法：train.mjs 输出目录 --splits 分区目录 [--resume style.json]');
+}
+const baseFile = splitDir && inputs[3] ? fs.readFileSync(inputs[3]) : null;
+const base = baseFile && unpack(JSON.parse(baseFile));
+const splitByVideo = splitDir && JSON.parse(fs.readFileSync(path.join(splitDir, 'videos.json'), 'utf8'));
+function readSplit(split) {
+  const rows = readRows(path.join(splitDir, split + '.jsonl'));
+  if (rows.some(r => splitByVideo[r.question] !== split)) throw new Error('视频分区与清单不一致');
+  return rows;
+}
+const records = splitDir ? (base ? ['train', 'valid'] : ['train', 'valid', 'test']).flatMap(readSplit)
+  : inputs.length ? inputs.flatMap(readRows) : readPersonaData()
   .filter(r => r.split === 'dev')
   .flatMap(r => [
     { question: r.scene, text: r.control, label: 0, source: r.source },
     ...r.bubbles.map(text => ({ question: r.scene, text, label: 1, source: r.persona }))
   ]);
-const priorities = { xiaojingyu: 8, proplus: 5, none: 1, roast: 1, sunba: 1, deepsleep: 0.5 };
-const lengthPrior = 0.35;
+const priorities = splitDir ? Object.fromEntries(records.filter(r => r.label).map(r => [r.source, 1]))
+  : { xiaojingyu: 8, proplus: 5, none: 1, roast: 1, sunba: 1, deepsleep: 0.5 };
+const lengthPrior = base?.lengthPrior ?? 0.35;
+const learningRate = base ? 0.06 : 0.12;
 if (!inputs.length) {
   for (const file of ['datasets/text/corpus/style.jsonl', 'datasets/text/corpus/instructions.jsonl']) {
     for (const row of readRows(file)) {
@@ -57,11 +73,15 @@ function partition(keys) {
   if (new Set(rows.map(r => r.label)).size !== 2) throw new Error('每个分区都需要正负例');
   return rows;
 }
-const test = partition(keys.slice(0, n));
-const valid = partition(keys.slice(n, 2 * n));
-const train = partition(keys.slice(2 * n));
+const heldTest = base ? null : partition(splitDir ? keys.filter(k => splitByVideo[k] === 'test') : keys.slice(0, n));
+const valid = partition(splitDir ? keys.filter(k => splitByVideo[k] === 'valid') : keys.slice(n, 2 * n));
+const train = partition(splitDir ? keys.filter(k => splitByVideo[k] === 'train') : keys.slice(2 * n));
+const groupCount = split => keys.filter(k => splitByVideo[k] === split).length;
+const groupCounts = splitDir
+  ? { train: groupCount('train'), validation: groupCount('valid'), test: groupCount('test') }
+  : { train: keys.length - 2 * n, validation: n, test: n };
 if (!inputs.length) {
-  const held = new Set([...valid, ...test].map(r => r.text));
+  const held = new Set([...valid, ...heldTest].map(r => r.text));
   train.push(...readRows('datasets/text/corpus/chat-controls.jsonl').filter(r => r.split === 'train' && !held.has(r.text)));
   for (const file of ['datasets/text/corpus/expanded/persona.jsonl', 'datasets/text/corpus/expanded/proplus.jsonl']) {
     for (const row of readRows(file)) {
@@ -74,9 +94,9 @@ if (!inputs.length) {
       }
     }
   }
-  const occupied = new Set([...train, ...valid, ...test].map(r => r.text));
+  const occupied = new Set([...train, ...valid, ...heldTest].map(r => r.text));
   for (const row of bilibiliComments()) {
-    if (!occupied.has(row.text)) ({ train, valid, test })[row.split].push(row);
+    if (!occupied.has(row.text)) ({ train, valid, test: heldTest })[row.split].push(row);
   }
 }
 
@@ -106,39 +126,53 @@ function metrics(rows, model, transform = s => s) {
 }
 
 const embeddings = loadEmbeddings();
+if (base && (base.version !== 2 || base.folded?.chars !== [...embeddings.rows.keys()].join(''))) {
+  throw new Error('续训需要词表相同的 v2 模型');
+}
+// Keep dense embeddings out of per-row Maps and reuse them across hash sizes.
+const dense = new Map([...train, ...valid].map(r => [r.text, embeddings.mean(r.text)]));
 const validationInfo = [];
 let best, bestEpoch, bestQuality = -Infinity;
 const orderedTrain = shuffle([...train]);
-for (const fraction of [0.5, 1]) for (const bins of [65536, 262144, 1048576, 4194304]) {
+for (const fraction of base ? [1] : [0.5, 1]) for (const bins of base ? [base.bins] : [65536, 262144, 1048576, 4194304]) {
   const pretrained = true;
   seed = 777;
   const sparseSize = bins + weightCount - dimension;
   const weights = new Float64Array(sparseSize + (pretrained ? embeddings.width : 0));
   const accumulator = new Float64Array(weights.length);
-  const live = { weights, scale: 1, bias: 0 };
-  const encode = text => {
-    const x = features(text, bins);
-    if (pretrained) embeddings.mean(text).forEach((v, i) => { if (v) x.set(sparseSize + i, v); });
-    return x;
-  };
+  const live = { weights, scale: 1, bias: base?.bias ?? 0 };
+  // Restore sparse weights and fit a residual on top of the folded BERT scores.
+  if (base) base.weights.forEach((v, i) => { weights[i] = v * base.scale; });
+  function encode(text) {
+    return { sparse: features(text, bins), vector: dense.get(text) };
+  }
+  function score({ sparse, vector }, model) {
+    let value = margin(sparse, model);
+    for (let i = 0; i < vector.length; i++) value += model.weights[sparseSize + i] * vector[i];
+    return value;
+  }
+  function update(id, g) {
+    accumulator[id] += g * g;
+    weights[id] -= learningRate * g / Math.sqrt(accumulator[id] + 0.0001);
+  }
   const subset = orderedTrain.slice(0, Math.ceil(train.length * fraction));
-  const samples = weightRows(subset).map(r => ({ ...r, x: encode(r.text), offset: lengthPrior * lengthDirection(r.text) }));
-  const validation = weightRows(valid).map(r => ({ ...r, x: encode(r.text), offset: lengthPrior * lengthDirection(r.text) }));
+  const prepare = r => ({ ...r, x: encode(r.text), offset: lengthPrior * lengthDirection(r.text)
+    + (base ? embeddingScore(r.text, base.lookup) : 0) });
+  const samples = weightRows(subset).map(prepare);
+  const validation = weightRows(valid).map(prepare);
   let biasAccumulator = 1, loss = Infinity, epochKept = 0, saved, bias;
   for (let epoch = 1; epoch <= 30; epoch++) {
     for (const { x, label, w, offset } of shuffle(samples)) {
-      const prob = 1 / (1 + Math.exp(-(margin(x, live) + offset)));
+      const prob = 1 / (1 + Math.exp(-(score(x, live) + offset)));
       const grad = (prob - label) * w;
-      for (const [id, value] of x) {
-        const g = grad * value;
-        accumulator[id] += g * g;
-        weights[id] -= 0.12 * g / Math.sqrt(accumulator[id] + 0.0001);
-      }
+      for (const [id, value] of x.sparse) update(id, grad * value);
+      for (let i = 0; i < x.vector.length; i++) update(sparseSize + i, grad * x.vector[i]);
       biasAccumulator += grad * grad;
-      live.bias -= 0.12 * grad / Math.sqrt(biasAccumulator);
+      live.bias -= learningRate * grad / Math.sqrt(biasAccumulator);
     }
     const error = validation.reduce((sum, r) => sum +
-      Math.log1p(Math.exp((1 - 2 * r.label) * (margin(r.x, live) + r.offset))) * r.w / validation.length, 0);
+      Math.log1p(Math.exp((1 - 2 * r.label) * (score(r.x, live) + r.offset))) * r.w / validation.length, 0);
+    if (base) console.error({ epoch, validationLoss: error });
     if (error < loss) {
       loss = error; saved = weights.slice(); bias = live.bias; epochKept = epoch;
     }
@@ -148,7 +182,7 @@ for (const fraction of [0.5, 1]) for (const bins of [65536, 262144, 1048576, 419
   const scale = sparse.reduce((m, w) => Math.max(m, Math.abs(w)), 0) / 127 || 1;
   const bytes = Int8Array.from(sparse, w => Math.round(w / scale));
   const packed = { version: 2, lengthPrior, bins, scale, bias, threshold: 0, weights: Buffer.from(bytes.buffer).toString('base64') };
-  if (pretrained) packed.folded = embeddings.fold(saved.subarray(sparseSize));
+  if (pretrained) packed.folded = embeddings.fold(saved.subarray(sparseSize), base?.lookup);
   const deployed = unpack(packed);
   const scores = validation.map(r => ({ w: r.w, label: r.label, score: predict(r.text, deployed).score }));
   const thresholds = [...new Set([0, ...scores.map(s => s.score)])].sort((a,b) => Math.abs(a) - Math.abs(b));
@@ -165,10 +199,11 @@ for (const fraction of [0.5, 1]) for (const bins of [65536, 262144, 1048576, 419
   const quantized = Float64Array.from(saved);
   bytes.forEach((v, i) => { quantized[i] = v * scale; });
   for (let i = 0; i < scores.length; i++) {
-    const direct = margin(validation[i].x, { weights: quantized, scale: 1, bias }) + validation[i].offset;
+    const direct = score(validation[i].x, { weights: quantized, scale: 1, bias }) + validation[i].offset;
     maxError = Math.max(maxError, Math.abs(direct - scores[i].score));
   }
   if (!(maxError < 0.0001)) throw new Error('查表导出分数校验失败');
+  console.error({ fraction, bins, epochKept, quality });
   validationInfo.push({ fraction, trainingRows: subset.length, bins, pretrained, trainedParameters: weights.length + 1,
     frozenEmbeddingParameters: pretrained ? embeddings.rows.size * embeddings.width : 0,
     epoch: epochKept, validationBalancedAccuracy: quality, maxExportError: maxError });
@@ -177,8 +212,16 @@ for (const fraction of [0.5, 1]) for (const bins of [65536, 262144, 1048576, 419
   }
 }
 const model = unpack(best);
+const test = heldTest ?? readSplit('test');
+if (base) {
+  groupCounts.test = new Set(test.map(r => r.question)).size;
+  if (new Set(test.map(r => r.label)).size !== 2 || test.some(r => dense.has(r.text))) {
+    throw new Error('测试集必须有正负例且与训练集、验证集互斥');
+  }
+}
 const matched = test.filter(r => r.text.length >= 96);
-const report = { priorities, lengthPrior, validationInfo, selected: { bins: best.bins, pretrained: !!best.folded }, groups: { train: keys.length - 2 * n, validation: n, test: n },
+const resume = base && { sha256: crypto.createHash('sha256').update(baseFile).digest('hex'), learningRate };
+const report = { ...(resume && { resume }), priorities, lengthPrior, validationInfo, selected: { bins: best.bins, pretrained: !!best.folded }, groups: groupCounts,
   rows: { train: train.length, validation: valid.length, test: test.length }, epoch: bestEpoch,
   test: metrics(test, model), first96: metrics(test, model, s => s.slice(0, 96)),
   exactly96: new Set(matched.map(r => r.label)).size === 2 ?

@@ -82,7 +82,7 @@ def main():
         parser.error("select only one corpus")
     persona = args.persona
     folder = DATASET / "persona" / persona
-    prompt = (folder / "prompt.txt").read_text()
+    prompt = (DATASET / "persona/archive/2026-12-13" / persona / "prompt.txt").read_text()
     with (DATASET / "persona/scenarios.tsv").open() as stream:
         cases = list(csv.DictReader(stream, delimiter="\t"))
     if persona == "deepsleep":

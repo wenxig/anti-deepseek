@@ -1,279 +1,250 @@
 {
+  "resume": {
+    "sha256": "d877f35503a8942f32cb854626bf1e45215828271b8f598e80289f05ecfe7007",
+    "learningRate": 0.06
+  },
   "priorities": {
-    "xiaojingyu": 8,
-    "proplus": 5,
-    "none": 1,
-    "roast": 1,
-    "sunba": 1,
-    "deepsleep": 0.5
+    "passersby": 1,
+    "share": 1,
+    "whale": 1,
+    "anchovy": 1,
+    "tide": 1,
+    "rewind": 1
   },
   "lengthPrior": 0.35,
   "validationInfo": [
     {
-      "fraction": 0.5,
-      "trainingRows": 1661,
-      "bins": 65536,
-      "pretrained": true,
-      "trainedParameters": 66329,
-      "frozenEmbeddingParameters": 6144000,
-      "epoch": 24,
-      "validationBalancedAccuracy": 0.8057763073363835,
-      "maxExportError": 1.7386113482231735e-7
-    },
-    {
-      "fraction": 0.5,
-      "trainingRows": 1661,
-      "bins": 262144,
-      "pretrained": true,
-      "trainedParameters": 262937,
-      "frozenEmbeddingParameters": 6144000,
-      "epoch": 30,
-      "validationBalancedAccuracy": 0.7960695636084136,
-      "maxExportError": 1.8380346089585942e-7
-    },
-    {
-      "fraction": 0.5,
-      "trainingRows": 1661,
-      "bins": 1048576,
-      "pretrained": true,
-      "trainedParameters": 1049369,
-      "frozenEmbeddingParameters": 6144000,
-      "epoch": 30,
-      "validationBalancedAccuracy": 0.8040782635984236,
-      "maxExportError": 1.8474097673859546e-7
-    },
-    {
-      "fraction": 0.5,
-      "trainingRows": 1661,
+      "fraction": 1,
+      "trainingRows": 69057,
       "bins": 4194304,
       "pretrained": true,
       "trainedParameters": 4195097,
       "frozenEmbeddingParameters": 6144000,
-      "epoch": 30,
-      "validationBalancedAccuracy": 0.7957981199998838,
-      "maxExportError": 1.8336760554404918e-7
-    },
-    {
-      "fraction": 1,
-      "trainingRows": 3321,
-      "bins": 65536,
-      "pretrained": true,
-      "trainedParameters": 66329,
-      "frozenEmbeddingParameters": 6144000,
-      "epoch": 22,
-      "validationBalancedAccuracy": 0.8184505483562712,
-      "maxExportError": 2.076854928034777e-7
-    },
-    {
-      "fraction": 1,
-      "trainingRows": 3321,
-      "bins": 262144,
-      "pretrained": true,
-      "trainedParameters": 262937,
-      "frozenEmbeddingParameters": 6144000,
-      "epoch": 29,
-      "validationBalancedAccuracy": 0.8076908339039544,
-      "maxExportError": 2.232471816299153e-7
-    },
-    {
-      "fraction": 1,
-      "trainingRows": 3321,
-      "bins": 1048576,
-      "pretrained": true,
-      "trainedParameters": 1049369,
-      "frozenEmbeddingParameters": 6144000,
-      "epoch": 29,
-      "validationBalancedAccuracy": 0.812774134521647,
-      "maxExportError": 2.226479258737868e-7
-    },
-    {
-      "fraction": 1,
-      "trainingRows": 3321,
-      "bins": 4194304,
-      "pretrained": true,
-      "trainedParameters": 4195097,
-      "frozenEmbeddingParameters": 6144000,
-      "epoch": 29,
-      "validationBalancedAccuracy": 0.8118271648246773,
-      "maxExportError": 2.1854257870046467e-7
+      "epoch": 3,
+      "validationBalancedAccuracy": 0.9553911983061976,
+      "maxExportError": 4.4290792722279093e-7
     }
   ],
   "selected": {
-    "bins": 65536,
+    "bins": 4194304,
     "pretrained": true
   },
   "groups": {
-    "train": 311,
-    "validation": 103,
-    "test": 103
+    "train": 340,
+    "validation": 112,
+    "test": 112
   },
   "rows": {
-    "train": 3321,
-    "validation": 486,
-    "test": 614
+    "train": 69057,
+    "validation": 20721,
+    "test": 21056
   },
-  "epoch": 22,
+  "epoch": 3,
   "test": {
-    "tp": 314,
-    "tn": 185,
-    "fp": 65,
-    "fn": 50,
-    "accuracy": 0.8127035830618893,
-    "balancedAccuracy": 0.8013186813186813,
-    "precision": 0.8284960422163589,
-    "recall": 0.8626373626373627,
+    "tp": 879,
+    "tn": 18982,
+    "fp": 1138,
+    "fn": 57,
+    "accuracy": 0.9432465805471124,
+    "balancedAccuracy": 0.9412709639598307,
+    "precision": 0.43579573624194345,
+    "recall": 0.9391025641025641,
     "sources": {
-      "none": {
-        "total": 42,
-        "predictedPositive": 40
+      "游戏区": {
+        "total": 2912,
+        "predictedPositive": 193
       },
-      "LCCC-base": {
-        "total": 32,
-        "predictedPositive": 5
+      "知识区": {
+        "total": 4507,
+        "predictedPositive": 187
       },
-      "xiaojingyu": {
-        "total": 54,
-        "predictedPositive": 44
+      "科技区": {
+        "total": 1053,
+        "predictedPositive": 86
       },
-      "deepsleep": {
-        "total": 30,
-        "predictedPositive": 27
+      "passersby": {
+        "total": 235,
+        "predictedPositive": 188
       },
-      "proplus": {
-        "total": 72,
-        "predictedPositive": 62
+      "share": {
+        "total": 237,
+        "predictedPositive": 237
       },
-      "roast": {
-        "total": 70,
-        "predictedPositive": 59
+      "whale": {
+        "total": 235,
+        "predictedPositive": 234
       },
-      "sunba": {
-        "total": 96,
-        "predictedPositive": 82
+      "anchovy": {
+        "total": 77,
+        "predictedPositive": 70
       },
-      "Codex编写": {
-        "total": 29,
-        "predictedPositive": 21
+      "tide": {
+        "total": 75,
+        "predictedPositive": 73
       },
-      "bilibili": {
-        "total": 189,
-        "predictedPositive": 39
+      "rewind": {
+        "total": 77,
+        "predictedPositive": 77
+      },
+      "美食区": {
+        "total": 6038,
+        "predictedPositive": 330
+      },
+      "鬼畜区": {
+        "total": 5610,
+        "predictedPositive": 342
       }
     }
   },
   "first96": {
-    "tp": 309,
-    "tn": 186,
-    "fp": 64,
-    "fn": 55,
-    "accuracy": 0.8061889250814332,
-    "balancedAccuracy": 0.7964505494505494,
-    "precision": 0.8284182305630027,
-    "recall": 0.8489010989010989,
+    "tp": 879,
+    "tn": 18976,
+    "fp": 1144,
+    "fn": 57,
+    "accuracy": 0.9429616261398176,
+    "balancedAccuracy": 0.9411218585920376,
+    "precision": 0.43450321304992584,
+    "recall": 0.9391025641025641,
     "sources": {
-      "none": {
-        "total": 42,
-        "predictedPositive": 35
+      "游戏区": {
+        "total": 2912,
+        "predictedPositive": 194
       },
-      "LCCC-base": {
-        "total": 32,
-        "predictedPositive": 5
+      "知识区": {
+        "total": 4507,
+        "predictedPositive": 189
       },
-      "xiaojingyu": {
-        "total": 54,
-        "predictedPositive": 44
+      "科技区": {
+        "total": 1053,
+        "predictedPositive": 87
       },
-      "deepsleep": {
-        "total": 30,
-        "predictedPositive": 27
+      "passersby": {
+        "total": 235,
+        "predictedPositive": 188
       },
-      "proplus": {
-        "total": 72,
-        "predictedPositive": 62
+      "share": {
+        "total": 237,
+        "predictedPositive": 237
       },
-      "roast": {
-        "total": 70,
-        "predictedPositive": 59
+      "whale": {
+        "total": 235,
+        "predictedPositive": 234
       },
-      "sunba": {
-        "total": 96,
-        "predictedPositive": 82
+      "anchovy": {
+        "total": 77,
+        "predictedPositive": 70
       },
-      "Codex编写": {
-        "total": 29,
-        "predictedPositive": 21
+      "tide": {
+        "total": 75,
+        "predictedPositive": 73
       },
-      "bilibili": {
-        "total": 189,
-        "predictedPositive": 38
+      "rewind": {
+        "total": 77,
+        "predictedPositive": 77
+      },
+      "美食区": {
+        "total": 6038,
+        "predictedPositive": 332
+      },
+      "鬼畜区": {
+        "total": 5610,
+        "predictedPositive": 342
       }
     }
   },
   "exactly96": {
-    "tp": 35,
-    "tn": 10,
-    "fp": 1,
-    "fn": 5,
-    "accuracy": 0.8823529411764706,
-    "balancedAccuracy": 0.8920454545454546,
-    "precision": 0.9722222222222222,
-    "recall": 0.875,
+    "tp": 198,
+    "tn": 1169,
+    "fp": 9,
+    "fn": 0,
+    "accuracy": 0.9934593023255814,
+    "balancedAccuracy": 0.9961799660441426,
+    "precision": 0.9565217391304348,
+    "recall": 1,
     "sources": {
-      "none": {
-        "total": 40,
-        "predictedPositive": 35
+      "游戏区": {
+        "total": 110,
+        "predictedPositive": 2
       },
-      "bilibili": {
-        "total": 11,
+      "知识区": {
+        "total": 594,
+        "predictedPositive": 2
+      },
+      "科技区": {
+        "total": 49,
+        "predictedPositive": 1
+      },
+      "whale": {
+        "total": 168,
+        "predictedPositive": 168
+      },
+      "rewind": {
+        "total": 30,
+        "predictedPositive": 30
+      },
+      "美食区": {
+        "total": 163,
+        "predictedPositive": 3
+      },
+      "鬼畜区": {
+        "total": 262,
         "predictedPositive": 1
       }
     }
   },
   "plainText": {
-    "tp": 313,
-    "tn": 183,
-    "fp": 67,
-    "fn": 51,
-    "accuracy": 0.8078175895765473,
-    "balancedAccuracy": 0.795945054945055,
-    "precision": 0.8236842105263158,
-    "recall": 0.8598901098901099,
+    "tp": 879,
+    "tn": 18976,
+    "fp": 1144,
+    "fn": 57,
+    "accuracy": 0.9429616261398176,
+    "balancedAccuracy": 0.9411218585920376,
+    "precision": 0.43450321304992584,
+    "recall": 0.9391025641025641,
     "sources": {
-      "none": {
-        "total": 42,
-        "predictedPositive": 39
+      "游戏区": {
+        "total": 2912,
+        "predictedPositive": 195
       },
-      "LCCC-base": {
-        "total": 32,
-        "predictedPositive": 5
+      "知识区": {
+        "total": 4507,
+        "predictedPositive": 188
       },
-      "xiaojingyu": {
-        "total": 54,
-        "predictedPositive": 44
+      "科技区": {
+        "total": 1053,
+        "predictedPositive": 86
       },
-      "deepsleep": {
-        "total": 30,
-        "predictedPositive": 27
+      "passersby": {
+        "total": 235,
+        "predictedPositive": 188
       },
-      "proplus": {
-        "total": 72,
-        "predictedPositive": 62
+      "share": {
+        "total": 237,
+        "predictedPositive": 237
       },
-      "roast": {
-        "total": 70,
-        "predictedPositive": 59
+      "whale": {
+        "total": 235,
+        "predictedPositive": 234
       },
-      "sunba": {
-        "total": 96,
-        "predictedPositive": 82
+      "anchovy": {
+        "total": 77,
+        "predictedPositive": 70
       },
-      "Codex编写": {
-        "total": 29,
-        "predictedPositive": 21
+      "tide": {
+        "total": 75,
+        "predictedPositive": 73
       },
-      "bilibili": {
-        "total": 189,
-        "predictedPositive": 41
+      "rewind": {
+        "total": 77,
+        "predictedPositive": 77
+      },
+      "美食区": {
+        "total": 6038,
+        "predictedPositive": 331
+      },
+      "鬼畜区": {
+        "total": 5610,
+        "predictedPositive": 344
       }
     }
   }
