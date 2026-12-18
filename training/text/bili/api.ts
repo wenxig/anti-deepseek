@@ -87,7 +87,7 @@ export async function login(token: string): Promise<Get> {
         throw Error(endpoint + ' HTTP ' + response.status);
       const retry = response.headers.get('Retry-After') ?? '0';
       const delay = Math.max(
-        120000 * 2 ** attempt,
+        6000 * 2 ** attempt,
         /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - Date.now() || 0,
       );
       if (limited) next = Math.max(next, Date.now() + delay);
