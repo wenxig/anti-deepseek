@@ -51,7 +51,7 @@ node training/text/train.mjs build/video-model datasets/text/corpus/video/sample
 清单每行一个不重复的 BV 号。以下命令使用三张视频卡，每张卡为每个视频采集 20 条，按角色输出 JSON 数组。
 
 ```sh
-build/fish-env/bin/python training/text/collect_quota.py build/popular/list.txt --count 20 --out .temp/deepseek
+build/fish-env/bin/python training/text/collect_quota.py build/popular/list.txt --count 20 --out datasets/text/collection/deepseek
 ```
 
 每个视频分六段，每段预抽八个候选画面，每次请求从各段分别随机取一张。主人名为 wenxig。分享卡一半带提及，另一半不带，奇数时无提及多一条。其余两张卡不限制提及次数。跳过潜水和去掉标点、空格及大小写差异后的重复内容。补采会增加调用量。每组单次运行最多额外尝试 25 次，若退出码非零，查看日志中的缺口，重跑同一命令复用本地缓存。
@@ -60,15 +60,15 @@ build/fish-env/bin/python training/text/collect_quota.py build/popular/list.txt 
 
 ## 重新训练文本模型
 
-从仓库根目录执行。准备好 `.temp/human/` 中按分区命名的评论 JSON 和核对表，以及 `.temp/deepseek/` 中的三份角色 JSON。训练只使用评论正文，生成样本的 BV 号取自 question。真人 JSON 缺少逐条 BV 时，按核对表中同分区的视频顺序及主、子评论总数分配。这个步骤依赖采集时的原始顺序，条数不匹配时会中止。
+从仓库根目录执行。准备好 `datasets/text/collection/human/` 中按分区命名的评论 JSON 和核对表，以及 `datasets/text/collection/deepseek/` 中的三份角色 JSON。训练只使用评论正文，生成样本的 BV 号取自 question。真人 JSON 缺少逐条 BV 时，按核对表中同分区的视频顺序及主、子评论总数分配。这个步骤依赖采集时的原始顺序，条数不匹配时会中止。
 
 ```sh
 python3 training/text/prepare_comments.py
 sh training/text/fetch-embeddings.sh
-node training/text/train.mjs build/comments --splits .temp/text-splits
+node training/text/train.mjs build/comments --splits datasets/text/collection/text-splits
 ```
 
-清理固定主人昵称，按 Unicode 规范化、忽略空白和大小写后的正文去重，标签冲突的正文两边都不使用。三个真人分区及生成视频分别按 BV 哈希排序，前 20% 测试、接下来 20% 验证、其余训练。同一视频的三个角色始终在同一组。保留 `.temp/text-splits/videos.json` 和独立的 `human-test.jsonl`，清单有变化时禁止直接覆盖既有分区。
+清理固定主人昵称，按 Unicode 规范化、忽略空白和大小写后的正文去重，标签冲突的正文两边都不使用。三个真人分区及生成视频分别按 BV 哈希排序，前 20% 测试、接下来 20% 验证、其余训练。同一视频的三个角色始终在同一组。保留 `datasets/text/collection/text-splits/videos.json` 和独立的 `human-test.jsonl`，清单有变化时禁止直接覆盖既有分区。
 
 训练器对正负两类等权，正例中三个角色等权。验证集选择模型和阈值，测试集只用于最终评估。输出位于 `build/comments/`。更新内置模型时同步替换 `inference/text/style.json` 和 `training/text/results/report.json`，并用 JavaScript 参考实现刷新 Rust 测试中的分数。通用评分图不含训练权重。
 
@@ -78,7 +78,7 @@ node training/text/train.mjs build/comments --splits .temp/text-splits
 
 ```sh
 build/fish-env/bin/python training/text/collect_video.py build/popular/list.txt --persona rich --dry-run
-build/fish-env/bin/python training/text/collect_quota.py build/popular/list.txt --rich --out .temp/deepseek/rich
+build/fish-env/bin/python training/text/collect_quota.py build/popular/list.txt --rich --out datasets/text/collection/deepseek/rich
 ```
 
 小满沿用分享卡的提及配额。输出文件名使用三张新卡各自的英文名。
@@ -102,7 +102,7 @@ build/fish-env/bin/python training/text/collect_increment.py
 build/fish-env/bin/python training/text/prepare_comments.py --with-increment
 ```
 
-增量原文位于 `.temp/deepseek/increment-01/`。第二条命令按已有 `.temp/text-splits/videos.json` 核对视频分区，把两批正例与真人对照另存到 `.temp/text-splits/increment-01/`。不带参数时仍只处理第一批。比较模型自然表现时请沿用原测试集，定向样本仅用于受控评估。
+增量原文位于 `datasets/text/collection/deepseek/increment-01/`。第二条命令按已有 `datasets/text/collection/text-splits/videos.json` 核对视频分区，把两批正例与真人对照另存到 `datasets/text/collection/text-splits/increment-01/`。不带参数时仍只处理第一批。比较模型自然表现时请沿用原测试集，定向样本仅用于受控评估。
 
 ## 使用已提交的分区复现续训
 
@@ -119,12 +119,12 @@ node --max-old-space-size=4096 training/text/train.mjs build/comments-expanded \
 
 ## 新增真人视频后续训
 
-保留原始 `.temp/text-splits/videos.json` 和本轮开始前的 `style.json`。真人核对表加入新视频后，用以下步骤代替上面的初次分区命令。复现本轮时，`build/comments/style.json` 应与报告的 `resume.sha256` 一致。
+保留原始 `datasets/text/collection/text-splits/videos.json` 和本轮开始前的 `style.json`。真人核对表加入新视频后，用以下步骤代替上面的初次分区命令。复现本轮时，`build/comments/style.json` 应与报告的 `resume.sha256` 一致。
 
 ```sh
 python3 training/text/prepare_comments.py --extend
 node --max-old-space-size=4096 training/text/train.mjs build/comments-expanded \
-  --splits .temp/text-splits/expanded --resume build/comments/style.json
+  --splits datasets/text/collection/text-splits/expanded --resume build/comments/style.json
 ```
 
 原视频分组不变，同文去重优先保留原视频。新增视频在各自分区内按 BV 哈希排序，测试和验证各取向下取整的 20%，其余用于训练。番剧区本次只有一个视频，全部进入训练集。六个角色在正例中等权。定向评论不进入训练、验证或主测试集，只有测试视频的定向评论另存到 `targeted-test.jsonl`。

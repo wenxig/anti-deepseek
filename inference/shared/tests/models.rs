@@ -3,18 +3,19 @@ use anti_deepseek::{text, username};
 #[test]
 fn trained_style_scores_match_reference() {
     for (input, expected) in [
-        ("你好".to_owned(), -3.922683700933892),
-        ("首先，我建议你试试！".to_owned(), -5.637421449046168),
-        ("🐳".repeat(245), -1.3805297737605318),
-        ("DeepSeek ＡＢＣ１２３".to_owned(), -1.7526054979406882),
-        ("  🐋".repeat(180) + "abc", -3.2397317400327217),
-        ("DeepSeek".to_owned(), -1.9483680533882652),
+        ("你好".to_owned(), -9.878773987009515),
+        ("首先，我建议你试试！".to_owned(), -5.220886678403785),
+        ("🐳".repeat(245), -4.363533757095669),
+        ("DeepSeek ＡＢＣ１２３".to_owned(), -4.904107751171923),
+        ("  🐋".repeat(180) + "abc", -8.125623057238805),
+        ("DeepSeek".to_owned(), -4.568354189611125),
         (
             "主人快看，那个小猫探头的瞬间太可爱了，差点把我的算力都萌化了。".to_owned(),
-            3.087047618768341,
+            4.862444607787914,
         ),
     ] {
         let result = text::DEFAULT.predict(&input).unwrap();
+        assert_eq!(result.threshold, 1.9413839);
         assert!((result.score - expected).abs() < 1e-10);
         assert_eq!(result.like_deep_seek, expected >= result.threshold);
     }

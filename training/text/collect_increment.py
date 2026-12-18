@@ -8,7 +8,7 @@ import unicodedata
 import collect_quota as q
 import collect_video as v
 
-ROOT = v.ROOT / ".temp/deepseek"
+ROOT = v.ROOT / "datasets/text/collection/deepseek"
 OUT = ROOT / "increment-01"
 MODES = {
     "original": "",

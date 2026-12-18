@@ -7,3 +7,6 @@ datasets/text/comments/videos.json filter=lfs diff=lfs merge=lfs -text
 inference/username/features.json filter=lfs diff=lfs merge=lfs -text
 inference/text/style.json filter=lfs diff=lfs merge=lfs -text
 training/text/results/**/style.json filter=lfs diff=lfs merge=lfs -text
+
+datasets/text/collection/**/*.json filter=lfs diff=lfs merge=lfs -text
+datasets/text/strict/videos.json filter=lfs diff=lfs merge=lfs -text
