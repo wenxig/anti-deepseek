@@ -9,6 +9,8 @@ Windows x64、macOS 和 Linux（x64、arm64）包包含 CLI 和共享库。Andro
 Release 同时提供浏览器 WASM 包 `anti-deepseek-wasm-web.tar.gz`，通过 `init()` 初始化后调用 `predict_text(text)` 和 `predict_username(name)`。两个函数返回 JSON 字符串，推理在浏览器本地执行。
 还有模型权重。
 
+桌面构建还包含 [B 站评论采集器 collect-bili](training/text/bili/README.md)，可独立运行，支持按分区筛选 UP 主、断点续抓和离线导出。
+
 ## 文档
 
 - [批量采集视频角色评论](docs/video-collection.md)

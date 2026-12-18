@@ -68,7 +68,7 @@ sh training/text/fetch-embeddings.sh
 node training/text/train.mjs build/comments --splits datasets/text/collection/text-splits
 ```
 
-清理固定主人昵称，按 Unicode 规范化、忽略空白和大小写后的正文去重，标签冲突的正文两边都不使用。三个真人分区及生成视频分别按 BV 哈希排序，前 20% 测试、接下来 20% 验证、其余训练。同一视频的三个角色始终在同一组。保留 `datasets/text/collection/text-splits/videos.json` 和独立的 `human-test.jsonl`，清单有变化时禁止直接覆盖既有分区。
+采集及读取旧缓存时剥离开头的 `回复 @昵称 :`（兼容全角符号），保留正文中的 @ 提及。构建分区时对旧快照执行相同清洗，再清理固定主人昵称、跳过空正文，按 Unicode 规范化、忽略空白和大小写后的正文去重，标签冲突的正文两边都不使用。三个真人分区及生成视频分别按 BV 哈希排序，前 20% 测试、接下来 20% 验证、其余训练。同一视频的三个角色始终在同一组。保留 `datasets/text/collection/text-splits/videos.json` 和独立的 `human-test.jsonl`，清单有变化时禁止直接覆盖既有分区。
 
 训练器对正负两类等权，正例中三个角色等权。验证集选择模型和阈值，测试集只用于最终评估。输出位于 `build/comments/`。更新内置模型时同步替换 `inference/text/style.json` 和 `training/text/results/report.json`，并用 JavaScript 参考实现刷新 Rust 测试中的分数。通用评分图不含训练权重。
 

@@ -18,6 +18,8 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 import zipfile
 
+from comment_text import strip_reply_prefix
+
 BASE = Path('build/bili-sep')
 TZ = timezone(timedelta(hours=8))
 BEFORE = datetime(2026, 9, 1, tzinfo=TZ).timestamp()
@@ -176,13 +178,20 @@ def select(api, zones):
 
 
 def compact(r):
-    return [r['rpid'], r['ctime'], r['member']['uname'], r['content']['message']]
+    return [r['rpid'], r['ctime'], r['member']['uname'], strip_reply_prefix(r['content']['message'])]
+
+
+def read_done(path):
+    result = read(path)
+    for row in result['rows']:
+        row['content'] = strip_reply_prefix(row['content'])
+    return result
 
 
 def collect(api, aid):
     dest = BASE / 'done' / f'{aid}.json'
     if dest.exists():
-        return read(dest)
+        return read_done(dest)
     offset = 0
     roots, seen = {}, set()
     for page in range(1, 4):
@@ -219,7 +228,7 @@ def collect(api, aid):
             children = read(path)
         for rid, created, username, content in [root, *children[:20]]:
             if created < UNTIL and rid not in emitted:
-                out.append(dict(username=username, content=content))
+                out.append(dict(username=username, content=strip_reply_prefix(content)))
                 emitted.add(rid)
     result = dict(pages=page, roots=len(roots), rows=out)
     save(dest, result)
@@ -254,7 +263,7 @@ def export(groups):
                     table.writerow([zone, u['name'], mid, u['fans'], f'共用，已计入 UID {owner}',
                                     v['bvid'], '', 0, 0, 0])
                     continue
-                d = read(path)
+                d = read_done(path)
                 finished[v['bvid']] = (v['aid'], mid)
                 rows.extend(d['rows'])
                 table.writerow([zone, u['name'], mid, u['fans'], '完整', v['bvid'],

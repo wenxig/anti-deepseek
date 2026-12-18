@@ -21,6 +21,14 @@ class BiliTest(unittest.TestCase):
         base.start()
         self.addCleanup(base.stop)
 
+    def test_reply_prefix(self):
+        row = reply(1, 0)
+        row['content']['message'] = ' 回复 @甲 :回复＠乙： 正文 @丙 :你好'
+        self.assertEqual(b.compact(row)[-1], '正文 @丙 :你好')
+        path = b.BASE / 'done/1.json'
+        b.save(path, dict(rows=[dict(content='回复 @甲 :正文'), dict(content='回复 @甲 没有冒号')]))
+        self.assertEqual([r['content'] for r in b.collect(None, 1)['rows']], ['正文', '回复 @甲 没有冒号'])
+
     def test_hot(self):
         def get(endpoint, **params):
             if endpoint.endswith('/reply'):

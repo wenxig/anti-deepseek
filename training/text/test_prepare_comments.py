@@ -16,6 +16,12 @@ class ExtendTest(unittest.TestCase):
     def read(self, name):
         return [json.loads(line) for line in (self.out / (name + ".jsonl")).read_text().splitlines()]
 
+    def test_clean_before_deduplication(self):
+        rows = [("BV0000000000", "真人", 0, text, None)
+                for text in ("回复 @甲 :正文", "回复 @乙： 正文", "回复 @丙 :", "普通回复 @丁 :保留")]
+        prepare(rows, self.out)
+        self.assertEqual([r["text"] for r in self.read("train")], ["正文", "普通回复 @丁 :保留"])
+
     def test_preserve_old_videos_and_texts(self):
         previous = {"BV0000000000": "test", "BV0000000001": "train", "BV0000000002": "valid"}
         rows = [(f"BV{i:010}", "新增", 0, f"评论{i}", None) for i in range(3, 13)]

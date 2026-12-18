@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import unicodedata
 
+from comment_text import strip_reply_prefix
+
 ROOT = Path(__file__).resolve().parents[2] / "datasets/text/collection"
 OUT = ROOT / "text-splits"
 
@@ -60,6 +62,7 @@ def prepare(rows, out, previous=None):
         raw[label] += 1
         if not re.fullmatch(r"BV[0-9A-Za-z]{10}", bv):
             raise ValueError(bv)
+        content = strip_reply_prefix(content)
         text = re.sub(r"[@＠]?wenxig\b", "", content, flags=re.I | re.ASCII).strip()
         key = "".join(unicodedata.normalize("NFKC", text).casefold().split())
         if not key:

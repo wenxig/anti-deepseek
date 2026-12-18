@@ -53,6 +53,19 @@ jobs:
       - run: git lfs pull --include="inference/**"
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - run: mkdir -p package && cp inference/shared/include/anti_deepseek.h README.md package/
+      - uses: oven-sh/setup-bun@v2
+        if: ${{ !startsWith(matrix.package, 'android') && matrix.package != 'ios' }}
+        with:
+          bun-version: 1.4.5
+      - name: Build and test comment collector
+        if: ${{ !startsWith(matrix.package, 'android') && matrix.package != 'ios' }}
+        working-directory: training/text/bili
+        run: |
+          bun install --frozen-lockfile
+          bun run tsc
+          bun test
+          bun build.ts ../../../package
+          ../../../package/collect-bili --help
       - name: Desktop
         if: ${{ !startsWith(matrix.package, 'android') && matrix.package != 'ios' }}
         run: |
@@ -102,7 +115,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: build
+    needs: [build, wasm]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -133,6 +146,6 @@ jobs:
           TAG: ${{ github.ref_name }}
         working-directory: dist
         run: |
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$TAG" --notes '桌面 CLI 和原生库、Android 共享库、iOS XCFramework。模型附件包括群聊文本模型 text-personas.onnx、用户名决策树 username-tree.onnx 及配套特征表 username-features.json、图片视觉编码器 image-clip-encoder.onnx。' || gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$TAG" --notes '桌面 CLI、collect-bili 评论采集器和原生库、Android 共享库、iOS XCFramework。模型附件包括群聊文本模型 text-personas.onnx、用户名决策树 username-tree.onnx 及配套特征表 username-features.json、图片视觉编码器 image-clip-encoder.onnx。' || gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber ./*
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
