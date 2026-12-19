@@ -12,7 +12,7 @@ pub(super) struct Sequence {
 }
 
 impl Sequence {
-    pub(super) fn load(mut bytes: &[u8], gate: Option<f64>) -> Result<(Self, f64)> {
+    pub(super) fn load(mut bytes: &[u8], gate: Option<(f64, f64)>) -> Result<(Self, f64)> {
         let onnx = tract_onnx::onnx();
         let proto = onnx.proto_model_for_read(&mut bytes)?;
         let prop = |name: &str| {
@@ -29,10 +29,12 @@ impl Sequence {
                 && prop("head")?.parse::<usize>()? == HEAD,
             "unsupported sequence model"
         );
-        let threshold = if let Some(gate) = gate {
+        let threshold = if let Some((gate, short_gate)) = gate {
             let threshold = prop("reviewThreshold")?.parse::<f64>()?;
             ensure!(
-                prop("baseThreshold")?.parse::<f64>()? == gate && threshold >= gate,
+                prop("baseThreshold")?.parse::<f64>()? == gate
+                    && prop("baseShortThreshold")?.parse::<f64>()? == short_gate
+                    && threshold >= gate.max(short_gate),
                 "incompatible review calibration"
             );
             threshold

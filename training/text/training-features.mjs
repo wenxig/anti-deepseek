@@ -45,7 +45,8 @@ export function features(raw, bins = dimension) {
 export const weightCount = dimension + markers.length;
 
 export function unpack(model) {
-  if (![1, 2].includes(model.version)) throw new Error('模型版本不匹配');
+  if (![1, 2].includes(model.version) && !(model.version === 3 &&
+      Number.isFinite(model.shortThreshold) && model.shortThreshold >= model.threshold)) throw new Error('模型版本不匹配');
   const bytes = Uint8Array.from(atob(model.weights), c => c.charCodeAt(0));
   const bins = model.bins ?? dimension;
   if (bytes.length !== bins + markers.length) throw new Error('模型权重长度错误');
@@ -95,5 +96,7 @@ export function predict(text, model) {
   let score = margin(features(raw, model.bins), model);
   if (model.folded) score += embeddingScore(raw, model.lookup);
   if (model.lengthPrior) score += model.lengthPrior * lengthDirection(raw);
-  return { likeDeepSeek: score >= model.threshold, score, threshold: model.threshold };
+  const threshold = model.version === 3 && Array.from(raw).length <= 24
+    ? model.shortThreshold : model.threshold;
+  return { likeDeepSeek: score >= threshold, score, threshold };
 }

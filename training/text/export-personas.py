@@ -12,7 +12,7 @@ def export(source, output):
     trained = json.loads(source.read_text())
     weights = np.frombuffer(b64decode(trained["weights"], validate=True), dtype=np.int8)
     bins = trained.get("bins", 8192)
-    if trained["version"] not in (1, 2) or bins < 1 or bins & (bins - 1) or weights.size != bins + 24:
+    if trained["version"] not in (1, 2, 3) or bins < 1 or bins & (bins - 1) or weights.size != bins + 24:
         raise ValueError("Invalid text model version or feature count")
 
     folded = trained.get("folded") or {"chars": "", "scores": ""}
@@ -47,6 +47,21 @@ def export(source, output):
         h.make_tensor_value_info("threshold", T.DOUBLE, []),
         h.make_tensor_value_info("like_deep_seek", T.BOOL, []),
     ]
+    threshold_nodes = [h.make_node("Identity", ["threshold_value"], ["threshold"])]
+    if trained["version"] == 3:
+        short = trained["shortThreshold"]
+        if not np.isfinite(short) or short < trained["threshold"]:
+            raise ValueError("Invalid short threshold")
+        # Normalization can expand one character into several embedding codepoints.
+        inputs.append(h.make_tensor_value_info("raw_length", T.INT64, []))
+        constants.extend([
+            h.make_tensor("short_limit", T.INT64, [], [24]),
+            h.make_tensor("short_threshold", T.DOUBLE, [], [short]),
+        ])
+        threshold_nodes = [
+            h.make_node("LessOrEqual", ["raw_length", "short_limit"], ["is_short"]),
+            h.make_node("Where", ["is_short", "short_threshold", "threshold_value"], ["threshold"]),
+        ]
     nodes = [
         h.make_node("Gather", ["weights", "feature_ids"], ["selected_weights"]),
         h.make_node("Cast", ["selected_weights"], ["double_weights"], to=T.DOUBLE),
@@ -68,7 +83,7 @@ def export(source, output):
         h.make_node("Add", ["linear", "embedding"], ["folded"]),
         h.make_node("Mul", ["length_prior", "length_direction"], ["length"]),
         h.make_node("Add", ["folded", "length"], ["score"]),
-        h.make_node("Identity", ["threshold_value"], ["threshold"]),
+        *threshold_nodes,
         h.make_node("GreaterOrEqual", ["score", "threshold"], ["like_deep_seek"]),
     ]
     graph = h.make_graph(nodes, "text-personas", inputs, outputs, initializer=constants)

@@ -51,6 +51,7 @@ struct Model {
     scale: f64,
     bias: f64,
     threshold: f64,
+    short_threshold: Option<f64>,
     weights: String,
     folded: Option<Folded>,
     #[serde(default)]
@@ -73,6 +74,7 @@ struct Linear {
     bins: usize,
     scale: f64,
     bias: f64,
+    short_threshold: Option<f64>,
     lookup: HashMap<char, f32>,
     length_prior: f64,
 }
@@ -104,7 +106,14 @@ impl TextDetector {
 
     /// Run the calibrated second stage only for hits from the embedded linear model.
     pub fn with_review(bytes: &[u8]) -> Result<Self> {
-        let (model, threshold) = sequence::Sequence::load(bytes, Some(DEFAULT.threshold))?;
+        let Backend::Linear(linear) = &DEFAULT.backend else {
+            unreachable!()
+        };
+        let gates = (
+            DEFAULT.threshold,
+            linear.short_threshold.unwrap_or(DEFAULT.threshold),
+        );
+        let (model, threshold) = sequence::Sequence::load(bytes, Some(gates))?;
         Ok(Self {
             backend: Backend::Review(Box::new(model)),
             threshold,
@@ -113,7 +122,16 @@ impl TextDetector {
 
     pub fn load(json: &str) -> Result<Self> {
         let model: Model = serde_json::from_str(json)?;
-        ensure!(matches!(model.version, 1 | 2), "unsupported text model");
+        ensure!(
+            matches!(
+                (model.version, model.short_threshold),
+                (1 | 2, None) | (3, Some(_))
+            ),
+            "unsupported text model"
+        );
+        if let Some(short) = model.short_threshold {
+            ensure!(short >= model.threshold, "invalid short threshold");
+        }
         let bins = model.bins.unwrap_or(8192);
         let weights = STANDARD.decode(model.weights)?;
         ensure!(
@@ -137,6 +155,7 @@ impl TextDetector {
                 bins,
                 scale: model.scale,
                 bias: model.bias,
+                short_threshold: model.short_threshold,
                 lookup,
                 length_prior: model.length_prior,
             }),
@@ -147,8 +166,16 @@ impl TextDetector {
     pub fn predict(&self, text: &str) -> Result<TextPrediction> {
         let raw = text.trim_matches(js_space);
         ensure!(!raw.is_empty(), "请输入一段文本");
+        let mut threshold = self.threshold;
         let score = match &self.backend {
-            Backend::Linear(model) => model.score(raw)?,
+            Backend::Linear(model) => {
+                if let Some(short) = model.short_threshold {
+                    if raw.chars().nth(24).is_none() {
+                        threshold = short;
+                    }
+                }
+                model.score(raw)?
+            }
             Backend::Sequence(model) => model.score(raw)?,
             Backend::Review(model) => {
                 let first = DEFAULT.predict(raw)?;
@@ -160,9 +187,9 @@ impl TextDetector {
             }
         };
         Ok(TextPrediction {
-            like_deep_seek: score >= self.threshold,
+            like_deep_seek: score >= threshold,
             score,
-            threshold: self.threshold,
+            threshold,
         })
     }
 }

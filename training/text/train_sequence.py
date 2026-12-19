@@ -1,4 +1,4 @@
-"""Train a small CNN on video-disjoint comments. Never read the test split here."""
+"""Train a character encoder on video-disjoint comments. Never read the test split here."""
 import argparse
 from collections import Counter
 import json
@@ -9,6 +9,7 @@ import numpy as np
 import torch
 from torch import nn
 
+from architectures import MultiScaleCNN, RichAttention
 from sequence import FIRST_CHAR, HEAD, LENGTH, SPACE, digest, inputs, metrics, ranking, read_split, text_keys
 
 
@@ -74,7 +75,10 @@ def predict(model, ids):
     return scores.numpy()
 
 
-def train(directory, out):
+MODELS = {'cnn': SequenceCNN, 'multiscale': MultiScaleCNN, 'attention': RichAttention}
+
+
+def train(directory, out, architecture='cnn', epochs=12, budget=0.01, *, distillation=None):
     torch.manual_seed(20261213)
     torch.set_num_threads(2)
     train = read_split(directory, 'train')
@@ -87,36 +91,46 @@ def train(directory, out):
     y = torch.tensor([r['label'] for r in train], dtype=torch.float32)
     vx = torch.from_numpy(inputs(valid, chars))
     vy = np.array([r['label'] for r in valid])
-    model = SequenceCNN(initial_vectors(chars))
+    model = MODELS[architecture](initial_vectors(chars))
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.003)
     loss = nn.BCEWithLogitsLoss(pos_weight=torch.sqrt((1-y).sum() / y.sum()))
+    if distillation is not None:
+        targets, alpha, temperature = distillation
+        if not 0 < alpha <= 1 or temperature <= 0 or len(targets) != len(y):
+            raise ValueError('Invalid distillation parameters')
+        soft = torch.tensor(targets, dtype=torch.float32)
+        soft_loss = nn.BCEWithLogitsLoss()
     out.mkdir(parents=True, exist_ok=True)
     best = None
     history = []
-    for epoch in range(1, 13):
+    for epoch in range(1, epochs + 1):
         start = time.monotonic()
         model.train()
         for idx, batch in batches(x, True):
             optimizer.zero_grad()
-            error = loss(model(batch), y[idx])
+            logits = model(batch)
+            error = loss(logits, y[idx])
+            if distillation is not None:
+                kd = soft_loss(logits / temperature, soft[idx])
+                error = (1 - alpha) * error + alpha * temperature**2 * kd
             error.backward()
             optimizer.step()
         scores = predict(model, vx)
-        ap, threshold = ranking(vy, scores)
+        ap, threshold = ranking(vy, scores, budget)
         row = dict(epoch=epoch, ap=ap, threshold=threshold, **metrics(vy, scores, threshold))
         history.append(row)
         print(round(time.monotonic() - start, 1), row, flush=True)
         if best is None or ap > best['ap']:
             best = row
-            torch.save(dict(model=model.state_dict(), optimizer=optimizer.state_dict(),
+            torch.save(dict(architecture=architecture, model=model.state_dict(), optimizer=optimizer.state_dict(),
                             chars=chars, epoch=epoch, rng=torch.get_rng_state()), out / 'best.pt')
         elif epoch - best['epoch'] >= 3:
             break
     model.load_state_dict(torch.load(out / 'best.pt', map_location='cpu', weights_only=True)['model'])
-    export(model.eval(), chars, vx, vy, directory, out, best, history)
+    export(model.eval(), chars, vx, vy, directory, out, best, history, architecture, budget)
 
 
-def export(model, chars, vx, vy, directory, out, best, history):
+def export(model, chars, vx, vy, directory, out, best, history, architecture, budget):
     import onnx
     import onnxruntime as ort
     path = out / 'sequence.onnx'
@@ -130,13 +144,14 @@ def export(model, chars, vx, vy, directory, out, best, history):
     error = float(np.max(np.abs(scores - predict(model, vx))))
     if not error < 1e-4:
         raise ValueError(f'Export error {error}')
-    ap, threshold = ranking(vy, scores)
+    ap, threshold = ranking(vy, scores, budget)
     onnx.helper.set_model_props(graph, dict(format='anti-deepseek-sequence-v3', chars=chars,
                                            length=str(LENGTH), head=str(HEAD), threshold=str(threshold)))
     onnx.checker.check_model(graph, full_check=True)
     onnx.save(graph, path)
-    report = dict(epoch=best['epoch'], validation=dict(ap=ap, threshold=threshold,
-                  **metrics(vy, scores, threshold)), history=history, maxExportError=error,
+    validation = dict(ap=ap, threshold=threshold, **metrics(vy, scores, threshold))
+    report = dict(architecture=architecture, budget=budget, epoch=best['epoch'],
+                  validation=validation, history=history, maxExportError=error,
                   sha256=digest(path), inputs={s: digest(directory / s) for s in
                   ['train.jsonl', 'valid.jsonl', 'videos.json']})
     (out / 'validation.json').write_text(json.dumps(report, indent=2) + '\n')
@@ -147,5 +162,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('splits', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--architecture', choices=MODELS, default='cnn')
+    parser.add_argument('--epochs', type=int, default=12)
+    parser.add_argument('--budget', type=float, default=0.01)
     args = parser.parse_args()
-    train(args.splits, args.output)
+    if args.epochs < 1 or not 0 <= args.budget < 1:
+        parser.error('Expected positive epochs and a false positive budget in [0, 1)')
+    train(args.splits, args.output, args.architecture, args.epochs, args.budget)

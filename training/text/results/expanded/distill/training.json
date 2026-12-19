@@ -1,0 +1,17 @@
+{
+  "checkpoint": "d9739774e00133936deb2929e9d079b6382281390fea359a87423d260620df99",
+  "sample": "deee4f38ab6221d6c83a53a4ef5a35efe3eef2dd52b1393fa658668715f54645",
+  "teacher": {
+    "model_int8.onnx": "b2be85cd280d6f806aa4eb8d2b214a72085560c4edd29a26ba70eb219f27b391",
+    "vocab.txt": "057bcb421f88fbdff8db04e0fb107fa75401796deee8fa9d63537c78e92d958c",
+    "manifest.json": "784e103330cccb0445951a4341202728dc920653ecc5bf085171214317a02a05",
+    "fusion_weights.json": "9258917301243916b5f6688c5f347b0dbc340cd1175fcead484cbbaa4f267157"
+  },
+  "center": -3.236948013305664,
+  "temperature": 2.0,
+  "weights": {
+    "hard": 0.0,
+    "kd10": 0.1,
+    "kd30": 0.3
+  }
+}

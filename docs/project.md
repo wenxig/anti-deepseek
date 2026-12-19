@@ -39,6 +39,12 @@ printf '%s\n' '首先，我建议你试试！' | ./anti-deepseek text
 
 分类结果反映样本和目标特征的匹配程度。文本风格和昵称模式都可能误判。
 
+## 文本阈值与独立导出
+
+v1.3.0 的 CLI、C ABI 和 WASM 默认使用[重训严格线性模型](../inference/text/style.json)。去除首尾空白后按 Unicode 码点计数，最多 24 字使用 `shortThreshold`，更长使用 `threshold`。输出中的 `threshold` 是本条实际采用的值。调用方请使用 `likeDeepSeek`，避免缓存阈值。
+
+独立使用 `text-personas.onnx` 时，保留原来的 `feature_ids`、`feature_values`、`codepoints`、`length_direction`，新增必填的 int64 标量 `raw_length`。它是去除首尾空白、尚未做 NFKC 或长文采样的原文码点数，包含内部空白。JavaScript 可用 `Array.from(text.trim()).length`。已有原生库和 WASM 的字符串调用接口不变。旧程序加载 JSON v3 权重时需要升级；新版支持读取 v1 和 v2。
+
 ## 模型与代码入口
 
 | 模型 | 推理方式 | 运行所需文件 |
@@ -75,7 +81,7 @@ cargo test --release --locked --test models
 
 ## 训练与评估
 
-本次文本训练使用的[评论分区](../datasets/text/comments)和模型权重通过 Git LFS 保存。训练前运行 `git lfs pull` 获取全部文件。原始采集记录、昵称名单和训练图片仍保留在本地。
+[原始分区](../datasets/text/strict)和模型权重通过 Git LFS 保存，v1.3.0 的增量训练及评测见[文本架构实验](text-architectures.md)。训练前运行 `git lfs pull` 获取全部文件。原始采集记录、昵称名单和训练图片仍保留在本地。
 
 - 当前文本模型使用 B 站评论和 DeepSeek 视频角色回复，按视频留出验证集和测试集。[数据准备与复现](video-collection.md#重新训练文本模型)。旧群聊语料仍可用于单独训练。通过 `training/text/fetch-embeddings.sh` 准备训练用的中文 BERT 词嵌入。训练脚本生成 `style.json` 和评估报告。[训练入口](../training/text/train.mjs) · [已提交的评估报告](../training/text/results/report.json)
 - 昵称训练读取三个 JSON 名单，按来源分层留出 20% 的样本用于测试，导出决策树和配套特征表。[数据格式](../datasets/username/README.md) · [训练入口](../training/username/train.py)

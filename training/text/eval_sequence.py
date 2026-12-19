@@ -44,13 +44,15 @@ def compare(directory, path, calibrate):
     first = json.loads(subprocess.check_output(['node', SCORER, BASE, source]))
     linear = np.asarray(first['scores'])
     gate = first['threshold']
-    review = linear >= gate
+    gates = np.asarray(first['thresholds'])
+    review = linear >= gates
+    highest_gate = first.get('shortThreshold', gate)
     combined = np.where(review, linear + cnn, linear)
     if calibrate:
         _, strict = ranking(y, combined, REVIEW_BUDGET)
-        if strict < gate:
-            raise ValueError('Review must not accept comments skipped by the first stage')
-        meta.update(baseSha256=digest(BASE), baseThreshold=str(gate), reviewThreshold=str(strict),
+        strict = max(strict, highest_gate)
+        meta.update(baseSha256=digest(BASE), baseThreshold=str(gate), baseShortThreshold=str(highest_gate),
+                    reviewThreshold=str(strict),
                     linearStrict=str(ranking(y, linear, REVIEW_BUDGET)[1]),
                     linearBalanced=str(ranking(y, linear, 0.01)[1]))
         graph = onnx.load(path)
@@ -68,12 +70,18 @@ def compare(directory, path, calibrate):
         ('reviewStrict', combined, float(meta['reviewThreshold'])),
     ]:
         ap, _ = ranking(y, scores, budget=None)
-        result[name] = dict(threshold=threshold, ap=ap, **metrics(y, scores, threshold))
+        if name == 'linearDefault':
+            result[name] = dict(threshold=gate, shortThreshold=highest_gate, ap=ap,
+                                **metrics(y, review, 0.5))
+            hits = review
+        else:
+            result[name] = dict(threshold=threshold, ap=ap, **metrics(y, scores, threshold))
+            hits = scores >= threshold
         groups = {}
-        for r, score in zip(rows, scores, strict=True):
+        for r, hit in zip(rows, hits, strict=True):
             group = groups.setdefault(r['source'], dict(total=0, predictedPositive=0))
             group['total'] += 1
-            group['predictedPositive'] += int(score >= threshold)
+            group['predictedPositive'] += int(hit)
         result[name]['sources'] = groups
     return result
 

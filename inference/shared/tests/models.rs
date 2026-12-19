@@ -3,19 +3,26 @@ use anti_deepseek::{text, username};
 #[test]
 fn trained_style_scores_match_reference() {
     for (input, expected) in [
-        ("你好".to_owned(), -9.878773987009515),
-        ("首先，我建议你试试！".to_owned(), -5.220886678403785),
-        ("🐳".repeat(245), -4.363533757095669),
-        ("DeepSeek ＡＢＣ１２３".to_owned(), -4.904107751171923),
-        ("  🐋".repeat(180) + "abc", -8.125623057238805),
-        ("DeepSeek".to_owned(), -4.568354189611125),
+        ("你好".to_owned(), -9.869132877181196),
+        ("首先，我建议你试试！".to_owned(), -6.257527740719043),
+        ("🐳".repeat(245), -5.171998768507372),
+        ("DeepSeek ＡＢＣ１２３".to_owned(), -5.71434586216497),
+        ("  🐋".repeat(180) + "abc", -8.946673068660495),
+        ("DeepSeek".to_owned(), -4.519701070670919),
         (
             "主人快看，那个小猫探头的瞬间太可爱了，差点把我的算力都萌化了。".to_owned(),
-            4.862444607787914,
+            4.99862591078802,
         ),
     ] {
         let result = text::DEFAULT.predict(&input).unwrap();
-        assert_eq!(result.threshold, 1.9413839);
+        assert_eq!(
+            result.threshold,
+            if input.trim().chars().count() <= 24 {
+                3.2923597573344883
+            } else {
+                1.511063542337932
+            }
+        );
         assert!((result.score - expected).abs() < 1e-10);
         assert_eq!(result.like_deep_seek, expected >= result.threshold);
     }
@@ -38,13 +45,13 @@ fn sequence_and_review_match_reference() {
     let cnn = text::TextDetector::from_bytes(bytes).unwrap();
     let review = text::TextDetector::with_review(bytes).unwrap();
     for (input, expected) in [
-        ("你好".to_owned(), -7.1214470863342285),
-        ("\u{feff} 你好  ".to_owned(), -7.1214470863342285),
-        ("🐳".repeat(245), -3.8944461345672607),
-        ("甲".repeat(82) + &"🐳".repeat(45), -2.0716304779052734),
+        ("你好".to_owned(), -9.39488697052002),
+        ("\u{feff} 你好  ".to_owned(), -9.39488697052002),
+        ("🐳".repeat(245), -12.593124389648438),
+        ("甲".repeat(82) + &"🐳".repeat(45), -10.134413719177246),
         (
             "主人快看，那个小猫探头的瞬间太可爱了，差点把我的算力都萌化了。".to_owned(),
-            0.6306091547012329,
+            2.7324421405792236,
         ),
     ] {
         let single = cnn.predict(&input).unwrap();
@@ -67,4 +74,25 @@ fn text_model_autodetects_json() {
         model.predict("你好").unwrap().score,
         text::DEFAULT.predict("你好").unwrap().score
     );
+}
+
+#[test]
+fn short_threshold_counts_trimmed_codepoints() {
+    let json = |short: f64| {
+        serde_json::json!({
+            "version": 3, "bins": 1, "weights": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+            "scale": 1.0, "bias": 1.0, "threshold": 0.5, "shortThreshold": short
+        })
+        .to_string()
+    };
+    let model = text::TextDetector::load(&json(1.5)).unwrap();
+    let short = model
+        .predict(&format!("  {}\u{feff}", "🐳".repeat(24)))
+        .unwrap();
+    let long = model.predict(&"🐳".repeat(25)).unwrap();
+    assert_eq!(short.threshold, 1.5);
+    assert!(!short.like_deep_seek);
+    assert_eq!(long.threshold, 0.5);
+    assert!(long.like_deep_seek);
+    assert!(text::TextDetector::load(&json(0.1)).is_err());
 }

@@ -1,0 +1,12 @@
+{
+  "sha256": {
+    "style.json": "bad4484fb834710e080c3c245513f60222f0eb51f4ea79aaa48a7ffa071843ec",
+    "cnn.onnx": "232754509899b48ba6b6f3e27a649cb033ad91d2afdfdb322535c87083e28848",
+    "multiscale.onnx": "bbcdae729deb167561981104651023a59f5aca7b46656898316ad2865e1548a3",
+    "attention.onnx": "4be3ceb50be8993623d1b01148dd7b0640df0bd1a60c514a846aaeee3ae0b06e"
+  },
+  "thresholds": {
+    "neural": 2.9758857091267905,
+    "hybrid": 1.7161846607126403
+  }
+}

@@ -11,8 +11,10 @@ const out = output ?? 'inference/text';
 const reportDir = output ?? 'training/text/results';
 const readRows = file => fs.readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line));
 const splitDir = inputs[0] === '--splits' ? inputs[1] : null;
-if (inputs[0] === '--splits' && !(inputs.length === 2 || (inputs.length === 4 && inputs[2] === '--resume'))) {
-  throw new Error('用法：train.mjs 输出目录 --splits 分区目录 [--resume style.json]');
+// Train the production-size linear control without opening the test split.
+const fitOnly = splitDir && inputs.length === 3 && inputs[2] === '--fit-only';
+if (inputs[0] === '--splits' && !(fitOnly || inputs.length === 2 || (inputs.length === 4 && inputs[2] === '--resume'))) {
+  throw new Error('用法：train.mjs 输出目录 --splits 分区目录 [--resume style.json | --fit-only]');
 }
 const baseFile = splitDir && inputs[3] ? fs.readFileSync(inputs[3]) : null;
 const base = baseFile && unpack(JSON.parse(baseFile));
@@ -22,7 +24,7 @@ function readSplit(split) {
   if (rows.some(r => splitByVideo[r.question] !== split)) throw new Error('视频分区与清单不一致');
   return rows;
 }
-const records = splitDir ? (base ? ['train', 'valid'] : ['train', 'valid', 'test']).flatMap(readSplit)
+const records = splitDir ? (base || fitOnly ? ['train', 'valid'] : ['train', 'valid', 'test']).flatMap(readSplit)
   : inputs.length ? inputs.flatMap(readRows) : readPersonaData()
   .filter(r => r.split === 'dev')
   .flatMap(r => [
@@ -73,7 +75,7 @@ function partition(keys) {
   if (new Set(rows.map(r => r.label)).size !== 2) throw new Error('每个分区都需要正负例');
   return rows;
 }
-const heldTest = base ? null : partition(splitDir ? keys.filter(k => splitByVideo[k] === 'test') : keys.slice(0, n));
+const heldTest = base || fitOnly ? null : partition(splitDir ? keys.filter(k => splitByVideo[k] === 'test') : keys.slice(0, n));
 const valid = partition(splitDir ? keys.filter(k => splitByVideo[k] === 'valid') : keys.slice(n, 2 * n));
 const train = partition(splitDir ? keys.filter(k => splitByVideo[k] === 'train') : keys.slice(2 * n));
 const groupCount = split => keys.filter(k => splitByVideo[k] === split).length;
@@ -126,15 +128,16 @@ function metrics(rows, model, transform = s => s) {
 }
 
 const embeddings = loadEmbeddings();
-if (base && (base.version !== 2 || base.folded?.chars !== [...embeddings.rows.keys()].join(''))) {
-  throw new Error('续训需要词表相同的 v2 模型');
+if (base && (![2, 3].includes(base.version) || base.folded?.chars !== [...embeddings.rows.keys()].join(''))) {
+  throw new Error('续训需要词表相同的 v2 或 v3 模型');
 }
 // Keep dense embeddings out of per-row Maps and reuse them across hash sizes.
 const dense = new Map([...train, ...valid].map(r => [r.text, embeddings.mean(r.text)]));
 const validationInfo = [];
 let best, bestEpoch, bestQuality = -Infinity;
 const orderedTrain = shuffle([...train]);
-for (const fraction of base ? [1] : [0.5, 1]) for (const bins of base ? [base.bins] : [65536, 262144, 1048576, 4194304]) {
+const hashSizes = base || fitOnly ? [base?.bins ?? 4194304] : [65536, 262144, 1048576, 4194304];
+for (const fraction of base || fitOnly ? [1] : [0.5, 1]) for (const bins of hashSizes) {
   const pretrained = true;
   seed = 777;
   const sparseSize = bins + weightCount - dimension;
@@ -172,7 +175,7 @@ for (const fraction of base ? [1] : [0.5, 1]) for (const bins of base ? [base.bi
     }
     const error = validation.reduce((sum, r) => sum +
       Math.log1p(Math.exp((1 - 2 * r.label) * (score(r.x, live) + r.offset))) * r.w / validation.length, 0);
-    if (base) console.error({ epoch, validationLoss: error });
+    if (base || fitOnly) console.error({ epoch, validationLoss: error });
     if (error < loss) {
       loss = error; saved = weights.slice(); bias = live.bias; epochKept = epoch;
     }
@@ -210,6 +213,17 @@ for (const fraction of base ? [1] : [0.5, 1]) for (const bins of base ? [base.bi
   if (fraction === 1 && quality > bestQuality) {
     best = packed; bestEpoch = epochKept; bestQuality = quality;
   }
+}
+if (fitOnly) {
+  const inputs = Object.fromEntries(['train.jsonl', 'valid.jsonl', 'videos.json'].map(name =>
+    [name, crypto.createHash('sha256').update(fs.readFileSync(path.join(splitDir, name))).digest('hex')]));
+  fs.mkdirSync(out, { recursive: true });
+  const data = JSON.stringify(best);
+  const sha256 = crypto.createHash('sha256').update(data).digest('hex');
+  fs.writeFileSync(path.join(out, 'style.json'), data);
+  fs.writeFileSync(path.join(out, 'validation.json'),
+    JSON.stringify({ inputs, sha256, epoch: bestEpoch, validationInfo }, null, 2) + '\n');
+  process.exit(0);
 }
 const model = unpack(best);
 const test = heldTest ?? readSplit('test');
