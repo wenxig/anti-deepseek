@@ -134,29 +134,75 @@ export async function* candidates(cache: Cache, get: Get, zone: string) {
   }
 }
 
+// 与 PiliNaraFuture 的 base64EncodeRandomString 一致，固定截掉两字符，不仅是填充符。
+function dmImage(min: number, max: number) {
+  const size = min + Math.floor(Math.random() * (max - min + 1));
+  const bytes = Array.from({ length: size }, () => 0x26 + Math.floor(Math.random() * 0x59));
+  return Buffer.from(bytes).toString('base64').slice(0, -2);
+}
+
+export async function spacePage(get: Get, mid: string, pn: number) {
+  const d = await get('space/wbi/arc/search', {
+    mid,
+    pn,
+    ps: 30,
+    order: 'pubdate',
+    tid: 0,
+    platform: 'web',
+    web_location: '333.1387',
+    order_avoided: 'true',
+    dm_img_list: '[]',
+    dm_img_str: dmImage(16, 64),
+    dm_cover_img_str: dmImage(32, 128),
+    dm_img_inter: '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
+  });
+  if (!Array.isArray(d?.list?.vlist) || (d.page?.pn != null && Number(d.page.pn) !== pn)) {
+    throw Error('投稿列表结构或页码异常 ' + mid + ' 页 ' + pn);
+  }
+  return d;
+}
+
 export async function videos(cache: Cache, get: Get, mid: string) {
-  const found = new Map<number, Video>();
-  for (let pn = 1; pn <= 1000; pn++) {
-    const rows = await cache.load<Video[]>('space/' + mid + '-' + pn + '.json', async () => {
-      const d = await get('space/wbi/arc/search', {
-        mid,
-        pn,
-        ps: 30,
-        order: 'pubdate',
-        tid: 0,
-        platform: 'web',
-        keyword: '',
-        web_location: '333.1387',
-        order_avoided: 'true',
-      });
+  const file = (pn: number) => 'space/' + mid + '-' + pn + '.json';
+  let last = 1000;
+  const page = (pn: number) =>
+    cache.load<Video[]>(file(pn), async () => {
+      const d = await spacePage(get, mid, pn);
+      if (Number.isSafeInteger(d.page?.count)) last = Math.min(last, Math.ceil(d.page.count / 30));
       if (!d.list.vlist.length && d.page.count > (pn - 1) * 30) throw Error('投稿列表异常 ' + mid);
       return d.list.vlist.map(({ created, bvid, aid }: Video) => ({ created, bvid, aid }));
     });
-    for (const v of rows) if (v.created < before) found.set(v.aid, v);
-    if (found.size >= quota || rows.length < 30)
-      return [...found.values()].sort((a, b) => b.created - a.created).slice(0, quota);
+  // 投稿按时间降序。先复用连续缓存，再倍增探测，二分找到第一张含截止日前投稿的页。
+  const eligible = (v: Video) => v.created < before;
+  let low = 0;
+  while (low < last && cache.has(file(low + 1))) {
+    const rows = await page(low + 1);
+    if (rows.some(eligible)) break;
+    if (rows.length < 30) return [];
+    low++;
   }
-  throw Error('投稿翻页超出范围 ' + mid);
+  let high = low + 1;
+  if (!cache.has(file(high)) && low) high = Math.min(last, low * 2);
+  while (high <= last) {
+    const rows = await page(high);
+    if (rows.some(eligible) || rows.length < 30 || high >= last) break;
+    low = high;
+    high = Math.min(last, high * 2);
+  }
+  high = Math.min(high, last + 1);
+  while (low + 1 < high) {
+    const midPage = Math.floor((low + high) / 2);
+    const rows = await page(midPage);
+    if (rows.some(eligible) || rows.length < 30) high = midPage;
+    else low = midPage;
+  }
+  const found = new Map<number, Video>();
+  for (let pn = high; pn <= last; pn++) {
+    const rows = await page(pn);
+    for (const v of rows) if (eligible(v)) found.set(v.aid, v);
+    if (found.size >= quota || rows.length < 30) break;
+  }
+  return [...found.values()].sort((a, b) => b.created - a.created).slice(0, quota);
 }
 const levels = [2000000, 1000000, 500000, 200000];
 export async function select(
@@ -177,6 +223,7 @@ export async function select(
   const seen = new Set<string>();
   const pending = new Map<string, { name: string; fans: number }>();
   // 断点续跑时按缓存顺序重放，已入选本区的 UID 仍占探索名额。
+  let fresh = 0;
   for (const floor of levels) {
     const accept = async () => {
       for (const [mid, u] of pending) {
@@ -202,6 +249,7 @@ export async function select(
       count++;
       if (group[mid]) continue;
       const fans = await cache.load<number>('fans/' + mid + '.json', async () => {
+        fresh++;
         const { follower } = await get('relation/stat', { vmid: mid });
         if (!Number.isSafeInteger(follower)) throw Error('粉丝数异常 ' + mid);
         return follower;
@@ -209,7 +257,19 @@ export async function select(
       pending.set(mid, { name, fans });
       if (await accept()) return;
     }
-    console.log(zone, '门槛', floor, '累计探索', seen.size, '已选', Object.keys(group).length);
+    if (fresh)
+      console.log(
+        zone,
+        '门槛',
+        floor,
+        '累计探索',
+        seen.size,
+        '新增粉丝查询',
+        fresh,
+        '已选',
+        Object.keys(group).length,
+      );
+    fresh = 0;
   }
   cache.write('selected.json', JSON.stringify(groups));
   cache.write(state, JSON.stringify({ checked: seen.size, selected: Object.keys(group) }));
